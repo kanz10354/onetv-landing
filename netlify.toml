@@ -1,11 +1,15 @@
 [build]
   publish = "."
-  command = "echo 'No build needed - static site'"
+  command = "npm install"
+  functions = "api"
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+[functions]
+  node_bundler = "esbuild"
 
 [[headers]]
   for = "/*"

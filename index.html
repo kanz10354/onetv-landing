@@ -23,12 +23,80 @@
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <section class="hero">
+    <!-- Hero Section - Dynamic Movie Carousel -->
+    <section class="hero" id="hero">
+        <div class="hero-bg"></div>
         <div class="hero-overlay"></div>
         <div class="hero-content">
-            <h1 class="hero-title">Unlimited movies, TV shows, and more</h1>
-            <p class="hero-subtitle">Watch anywhere. Stream everything. Download now.</p>
+            <div class="hero-text">
+                <h1 class="hero-title" id="heroTitle">Loading...</h1>
+                <div class="hero-meta" id="heroMeta">
+                    <span class="year"></span>
+                    <span class="duration"></span>
+                    <span class="rating">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 17.27L18.18 21L16.54 13.97L22 9.24L14.81 8.63L12 2L9.19 8.63L2 9.24L7.46 13.97L5.82 21L12 17.27Z"/>
+                        </svg>
+                        <span class="rating-value"></span>
+                    </span>
+                    <span class="imdb-badge">
+                        <svg width="35" height="16" viewBox="0 0 64 32" fill="#F5C518">
+                            <rect width="64" height="32" rx="4" fill="#F5C518"/>
+                            <text x="50%" y="50%" text-anchor="middle" dy=".35em" fill="#000" font-family="Arial" font-weight="bold" font-size="16">IMDb</text>
+                        </svg>
+                    </span>
+                </div>
+                <div class="hero-info" id="heroInfo">
+                    <p class="genres"></p>
+                    <p class="cast"></p>
+                </div>
+                <p class="hero-description" id="heroDescription">Loading description...</p>
+                
+                <div class="hero-actions">
+                    <button class="btn-play">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        Play Trailer
+                    </button>
+                    <button class="btn-info">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                        </svg>
+                        More Info
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation Arrows -->
+        <button class="hero-nav prev" onclick="previousMovie()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+        </button>
+        <button class="hero-nav next" onclick="nextMovie()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+            </svg>
+        </button>
+    </section>
+
+    <!-- 3D Carousel Section -->
+    <section class="carousel-section">
+        <div class="container">
+            <h2 class="section-title">Featured Movies</h2>
+            <div class="carousel-3d" id="carousel3d">
+                <!-- Movies will be loaded here dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Download CTA -->
+    <section class="download-cta">
+        <div class="container">
+            <h2>Get the full experience</h2>
+            <p>Download OneTV and enjoy these movies on your device</p>
             
             <div class="download-buttons">
                 <a href="#" class="btn-download" id="btn-mac">
@@ -45,8 +113,6 @@
                     Download for Windows
                 </a>
             </div>
-
-            <p class="hero-note">Free • No subscription • No ads</p>
         </div>
     </section>
 

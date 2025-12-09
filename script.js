@@ -1,186 +1,258 @@
-// Navbar scroll effect
-window.addEventListener('scroll', () => {
-    const navbar = document.querySelector('.navbar');
-    if (window.scrollY > 50) {
-        navbar.classList.add('scrolled');
-    } else {
-        navbar.classList.remove('scrolled');
-    }
-});
+// API Configuration
+const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 
-// Download button handlers
-// TODO: Replace these URLs with actual download links when apps are built
-const DOWNLOAD_LINKS = {
-    mac: {
-        x64: '#', // Will be: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-1.0.0-mac-x64.dmg'
-        arm64: '#' // Will be: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-1.0.0-mac-arm64.dmg'
-    },
-    windows: {
-        x64: '#' // Will be: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-Setup-1.0.0.exe'
-    }
-};
-
-// Detect user's operating system
-function detectOS() {
-    const userAgent = window.navigator.userAgent;
-    const platform = window.navigator.platform;
-    const macosPlatforms = ['Macintosh', 'MacIntel', 'MacPPC', 'Mac68K'];
-    const windowsPlatforms = ['Win32', 'Win64', 'Windows', 'WinCE'];
-
-    if (macosPlatforms.indexOf(platform) !== -1) {
-        return 'mac';
-    } else if (windowsPlatforms.indexOf(platform) !== -1) {
-        return 'windows';
-    }
-    return 'windows'; // Default to Windows
-}
-
-// Detect Mac architecture (Intel vs Apple Silicon)
-function detectMacArchitecture() {
-    // This is a rough detection - in production you'd want more sophisticated detection
-    const isAppleSilicon = navigator.userAgent.includes('ARM') || 
-                          navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 0;
-    return isAppleSilicon ? 'arm64' : 'x64';
-}
-
-// Handle download button clicks
-function setupDownloadButtons() {
-    const detectedOS = detectOS();
-    
-    // Get all download buttons
-    const macButtons = document.querySelectorAll('#btn-mac, #btn-mac-2');
-    const windowsButtons = document.querySelectorAll('#btn-windows, #btn-windows-2');
-
-    // Highlight the appropriate button for user's OS
-    if (detectedOS === 'mac') {
-        macButtons.forEach(btn => {
-            btn.classList.add('recommended');
-            btn.innerHTML = btn.innerHTML.replace('Download for Mac', 'Download for Mac (Recommended)');
-        });
-    } else {
-        windowsButtons.forEach(btn => {
-            btn.classList.add('recommended');
-            btn.innerHTML = btn.innerHTML.replace('Download for Windows', 'Download for Windows (Recommended)');
-        });
-    }
-
-    // Mac download button click
-    macButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            
-            // Show coming soon alert for now
-            // TODO: Remove this when builds are ready
-            alert('🚧 Mac version coming soon!\n\nThe app is being prepared for distribution.\nCheck back soon for the download link.');
-            
-            // When ready, uncomment this:
-            // const arch = detectMacArchitecture();
-            // window.location.href = DOWNLOAD_LINKS.mac[arch];
-            
-            // Track download (when analytics is set up)
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'download_click', {
-                    platform: 'mac',
-                    architecture: detectMacArchitecture()
-                });
-            }
-        });
-    });
-
-    // Windows download button click
-    windowsButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            
-            // Show coming soon alert for now
-            // TODO: Remove this when builds are ready
-            alert('🚧 Windows version coming soon!\n\nThe app is being prepared for distribution.\nCheck back soon for the download link.');
-            
-            // When ready, uncomment this:
-            // window.location.href = DOWNLOAD_LINKS.windows.x64;
-            
-            // Track download (when analytics is set up)
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'download_click', {
-                    platform: 'windows',
-                    architecture: 'x64'
-                });
-            }
-        });
-    });
-}
-
-// Smooth scroll for anchor links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        const href = this.getAttribute('href');
-        
-        // Skip if it's just "#" or a download button
-        if (href === '#') return;
-        
-        e.preventDefault();
-        const target = document.querySelector(href);
-        
-        if (target) {
-            target.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }
-    });
-});
-
-// Intersection Observer for fade-in animations
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -100px 0px'
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-        }
-    });
-}, observerOptions);
-
-// Observe feature cards
-document.querySelectorAll('.feature-card').forEach(card => {
-    card.style.opacity = '0';
-    card.style.transform = 'translateY(30px)';
-    card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-    observer.observe(card);
-});
+// State
+let featuredMovies = [];
+let currentHeroIndex = 0;
+let autoPlayInterval;
 
 // Initialize
-document.addEventListener('DOMContentLoaded', () => {
-    setupDownloadButtons();
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadFeaturedMovies();
+    initializeDownloadButtons();
+    startAutoPlay();
+    setupNavbar();
+    setupSmoothScroll();
+});
+
+// Load featured movies
+async function loadFeaturedMovies() {
+    try {
+        const response = await fetch(`${CINEMETA_BASE}/catalog/movie/top.json`);
+        const data = await response.json();
+        featuredMovies = data.metas.slice(0, 15);
+        
+        if (featuredMovies.length > 0) {
+            updateHero(0);
+            renderCarousel();
+        }
+    } catch (err) {
+        console.error('Failed to load movies:', err);
+        showErrorState();
+    }
+}
+
+// Update hero section
+function updateHero(index) {
+    const movie = featuredMovies[index];
+    if (!movie) return;
     
-    // Add some dynamic text effects to hero
-    const heroTitle = document.querySelector('.hero-title');
-    if (heroTitle) {
-        heroTitle.style.opacity = '0';
-        setTimeout(() => {
-            heroTitle.style.transition = 'opacity 1s ease';
-            heroTitle.style.opacity = '1';
-        }, 100);
+    currentHeroIndex = index;
+    
+    // Update background
+    const heroBg = document.querySelector('.hero-bg');
+    const posterUrl = movie.background || movie.poster || movie.logo;
+    heroBg.style.backgroundImage = `url(${posterUrl})`;
+    
+    // Update title
+    document.getElementById('heroTitle').textContent = movie.name;
+    
+    // Update meta
+    const metaHtml = `
+        <span class="year">${movie.year || 'N/A'}</span>
+        ${movie.runtime ? `<span class="duration">${movie.runtime}</span>` : ''}
+        ${movie.imdbRating ? `
+            <span class="rating">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 17.27L18.18 21L16.54 13.97L22 9.24L14.81 8.63L12 2L9.19 8.63L2 9.24L7.46 13.97L5.82 21L12 17.27Z"/>
+                </svg>
+                <span class="rating-value">${movie.imdbRating}/10</span>
+            </span>
+        ` : ''}
+        <span class="imdb-badge">IMDb</span>
+    `;
+    document.getElementById('heroMeta').innerHTML = metaHtml;
+    
+    // Update info
+    const genres = movie.genres ? movie.genres.slice(0, 3).join(', ') : '';
+    const cast = movie.cast ? movie.cast.slice(0, 3).join(', ') : '';
+    document.getElementById('heroInfo').innerHTML = `
+        ${genres ? `<p class="genres">Genres: ${genres}</p>` : ''}
+        ${cast ? `<p class="cast">Cast: ${cast}</p>` : ''}
+    `;
+    
+    // Update description
+    const description = movie.description || movie.plot || 'No description available.';
+    document.getElementById('heroDescription').textContent = 
+        description.length > 300 ? description.substring(0, 300) + '...' : description;
+}
+
+// Render 3D carousel
+function renderCarousel() {
+    const carousel = document.getElementById('carousel3d');
+    carousel.innerHTML = '';
+    
+    featuredMovies.forEach((movie, index) => {
+        const item = document.createElement('div');
+        item.className = 'carousel-item';
+        item.dataset.index = index;
+        
+        const img = document.createElement('img');
+        img.src = movie.poster;
+        img.alt = movie.name;
+        img.onerror = () => {
+            img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="280" height="420"%3E%3Crect fill="%23333" width="280" height="420"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23888" font-size="16"%3ENo Poster%3C/text%3E%3C/svg%3E';
+        };
+        
+        item.appendChild(img);
+        item.addEventListener('click', () => {
+            updateHero(index);
+            updateCarouselPositions(index);
+            stopAutoPlay();
+            setTimeout(startAutoPlay, 15000); // Resume after 15s
+        });
+        
+        carousel.appendChild(item);
+    });
+    
+    updateCarouselPositions(0);
+}
+
+// Update carousel positions
+function updateCarouselPositions(centerIndex) {
+    const items = document.querySelectorAll('.carousel-item');
+    const total = items.length;
+    
+    items.forEach((item, index) => {
+        let position = index - centerIndex;
+        
+        // Wrap around
+        if (position > total / 2) position -= total;
+        if (position < -total / 2) position += total;
+        
+        // Clamp to visible range
+        position = Math.max(-3, Math.min(3, position));
+        
+        item.dataset.pos = position;
+    });
+}
+
+// Navigation
+function nextMovie() {
+    const nextIndex = (currentHeroIndex + 1) % featuredMovies.length;
+    updateHero(nextIndex);
+    updateCarouselPositions(nextIndex);
+}
+
+function previousMovie() {
+    const prevIndex = (currentHeroIndex - 1 + featuredMovies.length) % featuredMovies.length;
+    updateHero(prevIndex);
+    updateCarouselPositions(prevIndex);
+}
+
+// Auto-play
+function startAutoPlay() {
+    autoPlayInterval = setInterval(nextMovie, 8000);
+}
+
+function stopAutoPlay() {
+    clearInterval(autoPlayInterval);
+}
+
+// Show error state
+function showErrorState() {
+    document.getElementById('heroTitle').textContent = 'Loading content...';
+    document.getElementById('heroDescription').textContent = 'Please check your internet connection.';
+}
+
+// Download buttons
+function initializeDownloadButtons() {
+    const btnMac = document.querySelectorAll('#btn-mac');
+    const btnWindows = document.querySelectorAll('#btn-windows');
+
+    const DOWNLOAD_LINKS = {
+        mac: {
+            x64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-mac-x64.dmg',
+            arm64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-mac-arm64.dmg'
+        },
+        windows: {
+            x64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-Setup.exe'
+        }
+    };
+
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    const isMac = /mac/i.test(userAgent);
+    const isWindows = /win/i.test(userAgent);
+
+    btnMac.forEach(btn => {
+        if (isMac) {
+            btn.style.transform = 'scale(1.05)';
+            btn.style.border = '2px solid #f5c518';
+        }
+        
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            alert('Mac version coming soon! 🚀\n\nWe\'re building native apps for both Intel and Apple Silicon Macs.');
+        });
+    });
+
+    btnWindows.forEach(btn => {
+        if (isWindows) {
+            btn.style.transform = 'scale(1.05)';
+            btn.style.border = '2px solid #f5c518';
+        }
+        
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            alert('Windows version coming soon! 🚀\n\nWe\'re building a native Windows app.');
+        });
+    });
+}
+
+// Navbar scroll effect
+function setupNavbar() {
+    window.addEventListener('scroll', () => {
+        const navbar = document.querySelector('.navbar');
+        if (window.scrollY > 50) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    });
+}
+
+// Smooth scroll
+function setupSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            const href = this.getAttribute('href');
+            if (href === '#') return;
+            
+            e.preventDefault();
+            const target = document.querySelector(href);
+            
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+}
+
+// Pause auto-play on user interaction
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.hero-nav')) {
+        stopAutoPlay();
+        setTimeout(startAutoPlay, 15000);
     }
 });
 
-// Add hover effect to screenshot placeholders
-document.querySelectorAll('.screenshot-placeholder').forEach(placeholder => {
-    placeholder.addEventListener('mouseenter', function() {
-        this.style.background = 'linear-gradient(135deg, rgba(229, 9, 20, 0.2) 0%, rgba(229, 9, 20, 0.1) 100%)';
-    });
-    
-    placeholder.addEventListener('mouseleave', function() {
-        this.style.background = 'linear-gradient(135deg, rgba(229, 9, 20, 0.1) 0%, rgba(229, 9, 20, 0.05) 100%)';
-    });
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+        previousMovie();
+        stopAutoPlay();
+        setTimeout(startAutoPlay, 15000);
+    } else if (e.key === 'ArrowRight') {
+        nextMovie();
+        stopAutoPlay();
+        setTimeout(startAutoPlay, 15000);
+    }
 });
 
 // Console easter egg
-console.log('%c🎬 OneTV', 'font-size: 40px; font-weight: bold; color: #e50914;');
+console.log('%c🎬 OneTV', 'font-size: 40px; font-weight: bold; color: #f5c518;');
 console.log('%cLooking for something? Check out our code on GitHub!', 'font-size: 14px; color: #8c8c8c;');
 console.log('%c💻 Interested in contributing? We\'d love to have you!', 'font-size: 14px; color: #8c8c8c;');
-

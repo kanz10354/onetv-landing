@@ -2,8 +2,6 @@
   "name": "onetv-landing",
   "version": "1.0.0",
   "description": "OneTV Landing Page",
-  "dependencies": {
-    "node-fetch": "^2.6.7"
-  }
+  "dependencies": {}
 }
 

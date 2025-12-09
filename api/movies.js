@@ -1,6 +1,4 @@
 // Serverless function for Netlify to fetch movie metadata
-const fetch = require('node-fetch');
-
 const CINEMETA_URL = 'https://v3-cinemeta.strem.io';
 
 // Get featured movies from Cinemeta

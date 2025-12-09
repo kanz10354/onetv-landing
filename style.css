@@ -295,53 +295,14 @@ body {
 /* Footer */
 .footer {
     background: var(--darker-bg);
-    padding: 80px 0 30px;
+    padding: 30px 0;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.footer-content {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 40px;
-    margin-bottom: 60px;
-}
-
-.footer-brand h3 {
-    font-size: 1.8rem;
-    font-weight: 900;
-    color: var(--primary-yellow);
-    margin-bottom: 12px;
-}
-
-.footer-brand p {
-    color: var(--text-dim);
-}
-
-.footer-links h4 {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.footer-links a {
-    display: block;
-    color: var(--text-dim);
-    text-decoration: none;
-    margin-bottom: 12px;
-    transition: color 0.3s ease;
-}
-
-.footer-links a:hover {
-    color: var(--text-primary);
-}
-
-.footer-bottom {
     text-align: center;
-    padding-top: 40px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer p {
     color: var(--text-dim);
+    font-size: 0.9rem;
 }
 
 /* Responsive */

@@ -13,7 +13,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     startAutoPlay();
     setupNavbar();
     setupSmoothScroll();
+    setCurrentYear();
 });
+
+// Set current year in footer
+function setCurrentYear() {
+    const yearElement = document.getElementById('current-year');
+    if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+    }
+}
 
 // Load featured movies
 async function loadFeaturedMovies() {

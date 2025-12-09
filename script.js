@@ -18,7 +18,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Load featured movies
 async function loadFeaturedMovies() {
     try {
-        const response = await fetch(`${CINEMETA_BASE}/catalog/movie/top.json`);
+        // Fetch movies currently in theaters/cinema
+        const response = await fetch(`${CINEMETA_BASE}/catalog/movie/theatres.json`);
         const data = await response.json();
         featuredMovies = data.metas.slice(0, 15);
         
@@ -230,6 +231,65 @@ function setupSmoothScroll() {
         });
     });
 }
+
+// Swipe functionality
+let touchStartX = 0;
+let touchEndX = 0;
+let touchStartY = 0;
+let touchEndY = 0;
+
+function handleSwipe() {
+    const swipeThreshold = 50;
+    const deltaX = touchEndX - touchStartX;
+    const deltaY = touchEndY - touchStartY;
+    
+    // Only trigger swipe if horizontal movement is greater than vertical
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        if (Math.abs(deltaX) > swipeThreshold) {
+            if (deltaX > 0) {
+                // Swipe right
+                previousMovie();
+            } else {
+                // Swipe left
+                nextMovie();
+            }
+            stopAutoPlay();
+            setTimeout(startAutoPlay, 15000);
+        }
+    }
+}
+
+// Add touch listeners to carousel
+document.addEventListener('DOMContentLoaded', () => {
+    const carousel = document.getElementById('carousel3d');
+    const hero = document.querySelector('.hero');
+    
+    if (carousel) {
+        carousel.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+        
+        carousel.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: true });
+    }
+    
+    if (hero) {
+        hero.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+        
+        hero.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: true });
+    }
+});
 
 // Pause auto-play on user interaction
 document.addEventListener('click', (e) => {

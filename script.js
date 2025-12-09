@@ -312,6 +312,17 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// Scroll to download section
+function scrollToDownload() {
+    const downloadSection = document.getElementById('download');
+    if (downloadSection) {
+        downloadSection.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+    }
+}
+
 // Console easter egg
 console.log('%c🎬 OneTV', 'font-size: 40px; font-weight: bold; color: #f5c518;');
 console.log('%cLooking for something? Check out our code on GitHub!', 'font-size: 14px; color: #8c8c8c;');

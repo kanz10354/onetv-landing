@@ -513,8 +513,8 @@ body {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    background: rgba(0, 0, 0, 0.6);
-    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    border: none;
     color: white;
     width: 70px;
     height: 70px;
@@ -525,14 +525,23 @@ body {
     justify-content: center;
     transition: all 0.3s ease;
     z-index: 10;
-    backdrop-filter: blur(10px);
+}
+
+.hero-nav svg {
+    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.8));
+    transition: all 0.3s ease;
 }
 
 .hero-nav:hover {
-    background: rgba(245, 197, 24, 0.9);
-    border-color: var(--primary-yellow);
-    transform: translateY(-50%) scale(1.15);
-    box-shadow: 0 8px 25px rgba(245, 197, 24, 0.4);
+    transform: translateY(-50%) scale(1.2);
+}
+
+.hero-nav:hover svg {
+    filter: drop-shadow(0 0 10px rgba(245, 197, 24, 0.8));
+}
+
+.hero-nav:hover {
+    color: var(--primary-yellow);
 }
 
 .hero-nav.prev {

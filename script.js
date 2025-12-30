@@ -221,10 +221,7 @@ function initializeDownloadButtons() {
             if (e.key === 'Escape') setOpen(false);
         });
 
-        // If user is on Mac, gently open once (helps discoverability)
-        if (isMac) {
-            setTimeout(() => setOpen(true), 400);
-        }
+        // Do NOT auto-open (user asked)
     }
 }
 

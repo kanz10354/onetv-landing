@@ -188,6 +188,44 @@ function initializeDownloadButtons() {
             btn.style.border = '2px solid #f5c518';
         }
     });
+
+    // Mac dropdown (Apple Silicon / Intel) + instructions
+    const macWrap = document.getElementById('download-mac');
+    const macDropdown = document.getElementById('mac-dropdown');
+    const macButton = document.getElementById('btn-mac');
+
+    if (macWrap && macDropdown && macButton) {
+        const setOpen = (open) => {
+            macWrap.classList.toggle('open', open);
+            macDropdown.hidden = !open;
+            macButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+
+        // Default closed
+        setOpen(false);
+
+        macButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(!macWrap.classList.contains('open'));
+        });
+
+        // Keep dropdown open when clicking inside
+        macDropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        // Close on outside click / escape
+        document.addEventListener('click', () => setOpen(false));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        });
+
+        // If user is on Mac, gently open once (helps discoverability)
+        if (isMac) {
+            setTimeout(() => setOpen(true), 400);
+        }
+    }
 }
 
 // Navbar scroll effect

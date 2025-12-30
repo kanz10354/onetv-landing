@@ -167,33 +167,19 @@ function showErrorState() {
 
 // Download buttons
 function initializeDownloadButtons() {
-    const btnMac = document.querySelectorAll('#btn-mac');
-    const btnWindows = document.querySelectorAll('#btn-windows');
-
-    const DOWNLOAD_LINKS = {
-        mac: {
-            x64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-mac-x64.dmg',
-            arm64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-mac-arm64.dmg'
-        },
-        windows: {
-            x64: 'https://github.com/yourrepo/releases/download/v1.0.0/OneTV-Setup.exe'
-        }
-    };
-
     const userAgent = window.navigator.userAgent.toLowerCase();
     const isMac = /mac/i.test(userAgent);
     const isWindows = /win/i.test(userAgent);
 
+    const btnMac = document.querySelectorAll('#btn-mac');
+    const btnWindows = document.querySelectorAll('#btn-windows');
+
+    // Highlight the button for the user's current OS
     btnMac.forEach(btn => {
         if (isMac) {
             btn.style.transform = 'scale(1.05)';
             btn.style.border = '2px solid #f5c518';
         }
-        
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            alert('Mac version coming soon! 🚀\n\nWe\'re building native apps for both Intel and Apple Silicon Macs.');
-        });
     });
 
     btnWindows.forEach(btn => {
@@ -201,11 +187,6 @@ function initializeDownloadButtons() {
             btn.style.transform = 'scale(1.05)';
             btn.style.border = '2px solid #f5c518';
         }
-        
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            alert('Windows version coming soon! 🚀\n\nWe\'re building a native Windows app.');
-        });
     });
 }
 

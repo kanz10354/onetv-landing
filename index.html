@@ -96,30 +96,22 @@
                     </button>
 
                     <div class="mac-dropdown" id="mac-dropdown" role="menu" aria-label="Mac downloads" hidden>
-                        <div class="mac-dropdown-title">Mac download</div>
-
-                        <a class="mac-menu-item" role="menuitem" href="https://github.com/onetvmail/OneTV/releases/download/v1.0.0/OneTV-1.0.0-arm64.dmg" download>
-                            <div class="mac-menu-left">
-                                <div class="mac-menu-title">Apple Silicon</div>
-                                <div class="mac-menu-sub">M1 / M2 / M3 • OneTV-1.0.0-arm64.dmg</div>
+                        <a class="mac-dropdown-item" role="menuitem" href="https://github.com/onetvmail/OneTV/releases/download/v1.0.0/OneTV-1.0.0-arm64.dmg" download>
+                            <div class="mac-item-content">
+                                <div class="mac-item-main">Apple Silicon</div>
+                                <div class="mac-item-sub">M1 • M2 • M3</div>
                             </div>
-                            <div class="mac-chip mac-chip-rec">Recommended</div>
+                            <span class="mac-badge mac-badge-rec">Recommended</span>
+                        </a>
+                        <a class="mac-dropdown-item" role="menuitem" href="https://github.com/onetvmail/OneTV/releases/download/v1.0.0/OneTV-1.0.0.dmg" download>
+                            <div class="mac-item-content">
+                                <div class="mac-item-main">Intel Mac</div>
+                                <div class="mac-item-sub">2020 and earlier</div>
+                            </div>
                         </a>
 
-                        <a class="mac-menu-item" role="menuitem" href="https://github.com/onetvmail/OneTV/releases/download/v1.0.0/OneTV-1.0.0.dmg" download>
-                            <div class="mac-menu-left">
-                                <div class="mac-menu-title">Intel</div>
-                                <div class="mac-menu-sub">Older Macs • OneTV-1.0.0.dmg</div>
-                            </div>
-                            <div class="mac-chip">DMG</div>
-                        </a>
-
-                        <button class="mac-help-toggle" id="mac-help-toggle" type="button" aria-expanded="false">
-                            If macOS blocks the app
-                            <span class="mac-help-caret" aria-hidden="true">▾</span>
-                        </button>
-                        <div class="mac-help" id="mac-help" hidden>
-                            System Settings → Privacy &amp; Security → <em>Open Anyway</em> (then run it again)
+                        <div class="mac-dropdown-help">
+                            <strong>macOS blocking the app?</strong> System Settings → Privacy & Security → <em>Open Anyway</em>
                         </div>
                     </div>
                 </div>

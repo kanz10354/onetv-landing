@@ -1188,17 +1188,9 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Unique installs (one per machine) from /admin/installs (privacy: one-way hash, no raw IDs).
   let installsTotal = 0;
   try {
-    // #region agent log
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderDashboard',message:'fetching /admin/installs',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'install-id-test',hypothesisId:'H4'})}).catch(()=>{});
-    // #endregion
-    
     const ir = await fetch('/admin/installs', { headers: { 'Accept': 'application/json' } });
     const ij = ir.ok ? await ir.json() : null;
     installsTotal = Number(ij?.installs_total || 0);
-    
-    // #region agent log
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderDashboard',message:'received unique installs count',data:{installsTotal,rawResponse:ij},timestamp:Date.now(),sessionId:'debug-session',runId:'install-id-test',hypothesisId:'H4'})}).catch(()=>{});
-    // #endregion
   } catch (_) {}
   grid.appendChild(kpiCard('Unique installs', fmtNumber(installsTotal), { kind: 'flat', text: 'One per machine' }));
   const activeCard = kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' });

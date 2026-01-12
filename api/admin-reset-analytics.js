@@ -2,29 +2,6 @@ const { json, noContent } = require('./_lib/response');
 const { requireAdminSessionDb, ADMIN_SECURITY_HEADERS } = require('./_lib/adminAuthDb');
 const { withClient } = require('./_lib/db');
 
-// #region agent log
-const __DBG_ENDPOINT = 'http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce';
-const https = require('https');
-function __dbg(payload) {
-  try {
-    const u = new URL(__DBG_ENDPOINT);
-    const body = JSON.stringify(payload);
-    const req = https.request(
-      {
-        hostname: u.hostname,
-        port: Number(u.port || 443),
-        path: u.pathname + u.search,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
-      },
-      () => {}
-    );
-    req.on('error', () => {});
-    req.end(body);
-  } catch (_) {}
-}
-// #endregion
-
 /**
  * POST /admin/reset-analytics
  *
@@ -72,31 +49,8 @@ exports.handler = async (event) => {
       }
     });
 
-    // #region agent log
-    __dbg({
-      sessionId: 'debug-session',
-      runId: 'reset-analytics',
-      hypothesisId: 'H_RESET',
-      location: 'api/admin-reset-analytics.js:handler',
-      message: 'analytics reset executed',
-      data: result,
-      timestamp: Date.now(),
-    });
-    // #endregion
-
     return json(200, { ok: true, reset: true, ...result }, ADMIN_SECURITY_HEADERS);
   } catch (e) {
-    // #region agent log
-    __dbg({
-      sessionId: 'debug-session',
-      runId: 'reset-analytics',
-      hypothesisId: 'H_RESET',
-      location: 'api/admin-reset-analytics.js:handler',
-      message: 'analytics reset failed',
-      data: { err: String(e?.message || e || '').slice(0, 200) },
-      timestamp: Date.now(),
-    });
-    // #endregion
     return json(500, { error: 'server_error' }, ADMIN_SECURITY_HEADERS);
   }
 };

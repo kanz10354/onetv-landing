@@ -76,25 +76,6 @@ exports.handler = async (event, context) => {
 
   // Unique installs (privacy: expects one-way hash, no raw ID). Best-effort only.
   if (install_id_hash) {
-    // #region agent log
-    try {
-      const https = require('https');
-      const u = new URL('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce');
-      const dbgPayload = JSON.stringify({
-        sessionId: 'debug-session',
-        runId: 'install-id-test',
-        hypothesisId: 'H3',
-        location: 'api/event.js:upsertInstall_call',
-        message: 'backend received install_id, calling upsertInstall',
-        data: { install_id_hash_prefix: String(install_id_hash).slice(0, 12), event_type, country, app_version },
-        timestamp: Date.now(),
-      });
-      const req = https.request({ hostname: u.hostname, port: Number(u.port || 443), path: u.pathname + u.search, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(dbgPayload) } }, () => {});
-      req.on('error', () => {});
-      req.end(dbgPayload);
-    } catch (_) {}
-    // #endregion
-    
     try {
       await upsertInstall(install_id_hash, country, app_version);
     } catch (_) {}

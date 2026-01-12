@@ -5,9 +5,23 @@ const { markSessionActive, markSessionInactive } = require('./_lib/sessionStore'
 
 // #region agent log
 const __DBG_ENDPOINT = 'http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce';
-async function __dbg(payload) {
+const https = require('https');
+function __dbg(payload) {
   try {
-    await fetch(__DBG_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+    const u = new URL(__DBG_ENDPOINT);
+    const body = JSON.stringify(payload);
+    const req = https.request(
+      {
+        hostname: u.hostname,
+        port: Number(u.port || 443),
+        path: u.pathname + u.search,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      },
+      () => {}
+    );
+    req.on('error', () => {});
+    req.end(body);
   } catch (_) {}
 }
 // #endregion
@@ -55,7 +69,7 @@ exports.handler = async (event, context) => {
   const event_type = String(body?.event_type || '').trim();
   if (!EVENT_TYPES.has(event_type)) return json(400, { error: 'invalid_event_type' });
   // #region agent log
-  await __dbg({
+  __dbg({
     sessionId: 'debug-session',
     runId: 'active-now-pre',
     hypothesisId: 'H3_event_ingest',
@@ -130,7 +144,7 @@ exports.handler = async (event, context) => {
         await markSessionInactive(session_id);
       }
       // #region agent log
-      await __dbg({
+      __dbg({
         sessionId: 'debug-session',
         runId: 'active-now-pre',
         hypothesisId: 'H3_event_ingest',

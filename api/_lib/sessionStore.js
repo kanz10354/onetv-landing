@@ -1,5 +1,8 @@
 const { query } = require('./db');
 
+let __sessionsInited = false;
+let __sessionsInitPromise = null;
+
 /**
  * Initialize sessions table (run once)
  */
@@ -19,10 +22,25 @@ async function initSessionsTable() {
   `, []);
 }
 
+async function ensureSessionsTable() {
+  if (__sessionsInited) return;
+  if (__sessionsInitPromise) return await __sessionsInitPromise;
+  __sessionsInitPromise = (async () => {
+    await initSessionsTable();
+    __sessionsInited = true;
+  })();
+  try {
+    await __sessionsInitPromise;
+  } finally {
+    __sessionsInitPromise = null;
+  }
+}
+
 /**
  * Mark session as active (called on app_open)
  */
 async function markSessionActive(sessionId, country, appVersion) {
+  await ensureSessionsTable();
   await query(`
     INSERT INTO public.onetv_sessions (session_id, country, app_version, status, last_seen, created_at)
     VALUES ($1, $2, $3, 'active', NOW(), NOW())
@@ -39,6 +57,7 @@ async function markSessionActive(sessionId, country, appVersion) {
  * Mark session as inactive (called on app_close)
  */
 async function markSessionInactive(sessionId) {
+  await ensureSessionsTable();
   await query(`
     UPDATE public.onetv_sessions
     SET status = 'inactive', last_seen = NOW()
@@ -50,6 +69,7 @@ async function markSessionInactive(sessionId) {
  * Get count of active sessions (last_seen within 2 minutes)
  */
 async function getActiveSessionCount() {
+  await ensureSessionsTable();
   const result = await query(`
     SELECT COUNT(*)::int AS count
     FROM public.onetv_sessions
@@ -72,6 +92,7 @@ async function cleanupOldSessions() {
 
 module.exports = {
   initSessionsTable,
+  ensureSessionsTable,
   markSessionActive,
   markSessionInactive,
   getActiveSessionCount,

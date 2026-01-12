@@ -350,8 +350,28 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
     
     dot.addEventListener('mousemove', (e) => {
       const rect = container.getBoundingClientRect();
-      tooltip.style.left = (e.clientX - rect.left + 15) + 'px';
-      tooltip.style.top = (e.clientY - rect.top - 10) + 'px';
+      const tooltipRect = tooltip.getBoundingClientRect();
+      
+      // Calculate desired position (right of cursor, slightly above)
+      let left = e.clientX - rect.left + 15;
+      let top = e.clientY - rect.top - 10;
+      
+      // Check right edge overflow - show on left instead
+      if (left + tooltipRect.width > rect.width) {
+        left = e.clientX - rect.left - tooltipRect.width - 15;
+      }
+      
+      // Check bottom edge overflow - show above instead
+      if (top + tooltipRect.height > rect.height) {
+        top = e.clientY - rect.top - tooltipRect.height - 15;
+      }
+      
+      // Ensure minimum boundaries
+      left = Math.max(5, Math.min(left, rect.width - tooltipRect.width - 5));
+      top = Math.max(5, Math.min(top, rect.height - tooltipRect.height - 5));
+      
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
     });
     
     dot.addEventListener('mouseleave', () => {

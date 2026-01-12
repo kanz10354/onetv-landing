@@ -38,6 +38,11 @@
   status = 200
 
 [[redirects]]
+  from = "/admin/active-now"
+  to = "/.netlify/functions/admin-active-now"
+  status = 200
+
+[[redirects]]
   from = "/admin/logout"
   to = "/.netlify/functions/admin-logout"
   status = 200

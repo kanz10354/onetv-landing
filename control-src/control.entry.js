@@ -1164,9 +1164,19 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Calculate worldwide totals
   const totalWorldwideOpens = opens365.totals.reduce((a, t) => a + (Number(t.count) || 0), 0);
   
-  // Estimate "active now" as last hour's activity
-  // We don't have hourly granularity easily here, so use last day / 24 as rough estimate
-  const estimatedActiveNow = Math.ceil(todayOpens / 24);
+  // Fetch real active users (last hour's activity)
+  let activeNow = 0;
+  try {
+    const activeRes = await fetch('/admin/active-now', {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (activeRes.ok) {
+      const activeData = await activeRes.json();
+      activeNow = activeData.active_count || 0;
+    }
+  } catch (e) {
+    console.warn('[Dashboard] Failed to fetch active-now:', e);
+  }
 
   // Calculate CTR
   const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
@@ -1175,7 +1185,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
 
   // Top row: Key business metrics (3 cards)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
-  grid.appendChild(kpiCard('Active now (est.)', fmtNumber(estimatedActiveNow), { kind: 'flat', text: 'Based on today\'s activity' }));
+  grid.appendChild(kpiCard('Active in last hour', fmtNumber(activeNow), { kind: 'flat', text: 'App opens (last 60 min)' }));
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
 
   // Charts

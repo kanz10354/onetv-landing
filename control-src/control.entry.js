@@ -251,20 +251,25 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
 }
 
 // Render circular gauge chart (for CTR, percentages, etc.)
-function renderGaugeChart(container, percentage, { label = 'CTR', subtitle = '' } = {}) {
+function renderGaugeChart(container, percentage, { clicks = 0, impressions = 0 } = {}) {
   container.innerHTML = '';
   const pct = Math.max(0, Math.min(100, Number(percentage) || 0));
   
-  const size = Math.min(container.clientWidth, container.clientHeight) || 180;
+  // Fixed size for consistency (200x200 circle)
+  const size = 200;
   const centerX = size / 2;
   const centerY = size / 2;
-  const radius = size * 0.35;
-  const strokeWidth = size * 0.12;
+  const radius = 70; // Fixed radius for clean proportions
+  const strokeWidth = 16; // Fixed stroke width
+  
+  const wrapper = createEl('div');
+  wrapper.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px;';
   
   const svg = svgEl('svg');
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-  svg.setAttribute('width', '100%');
-  svg.setAttribute('height', '100%');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.style.cssText = 'display:block;';
   
   // Background circle
   const bgCircle = svgEl('circle');
@@ -272,7 +277,7 @@ function renderGaugeChart(container, percentage, { label = 'CTR', subtitle = '' 
   bgCircle.setAttribute('cy', String(centerY));
   bgCircle.setAttribute('r', String(radius));
   bgCircle.setAttribute('fill', 'none');
-  bgCircle.setAttribute('stroke', 'rgba(255,255,255,0.08)');
+  bgCircle.setAttribute('stroke', 'rgba(255,255,255,0.06)');
   bgCircle.setAttribute('stroke-width', String(strokeWidth));
   svg.appendChild(bgCircle);
   
@@ -291,31 +296,51 @@ function renderGaugeChart(container, percentage, { label = 'CTR', subtitle = '' 
   progressCircle.setAttribute('transform', `rotate(-90 ${centerX} ${centerY})`);
   svg.appendChild(progressCircle);
   
-  // Center text - percentage (perfectly centered)
+  // Center text - percentage only
   const pctText = svgEl('text');
   pctText.setAttribute('x', String(centerX));
   pctText.setAttribute('y', String(centerY));
   pctText.setAttribute('text-anchor', 'middle');
-  pctText.setAttribute('dominant-baseline', 'middle'); // Perfect vertical centering
+  pctText.setAttribute('dominant-baseline', 'middle');
   pctText.setAttribute('fill', '#f5c518');
-  pctText.setAttribute('font-size', String(size * 0.18));
+  pctText.setAttribute('font-size', '42');
   pctText.setAttribute('font-weight', '700');
   pctText.textContent = `${pct.toFixed(1)}%`;
   svg.appendChild(pctText);
   
-  // Center text - label (below percentage)
-  const labelText = svgEl('text');
-  labelText.setAttribute('x', String(centerX));
-  labelText.setAttribute('y', String(centerY + size * 0.12));
-  labelText.setAttribute('text-anchor', 'middle');
-  labelText.setAttribute('dominant-baseline', 'middle');
-  labelText.setAttribute('fill', 'var(--muted, #aaa)');
-  labelText.setAttribute('font-size', String(size * 0.08));
-  labelText.setAttribute('font-weight', '600');
-  labelText.textContent = subtitle || label;
-  svg.appendChild(labelText);
+  wrapper.appendChild(svg);
   
-  container.appendChild(svg);
+  // Stats below the circle
+  const stats = createEl('div');
+  stats.style.cssText = 'margin-top:24px; text-align:center;';
+  
+  const statsRow = createEl('div');
+  statsRow.style.cssText = 'display:flex; align-items:center; justify-content:center; gap:16px;';
+  
+  const clicksStat = createEl('div');
+  clicksStat.style.cssText = 'display:flex; flex-direction:column; align-items:center;';
+  clicksStat.innerHTML = `
+    <div style="font-size:20px; font-weight:700; color:var(--text);">${fmtNumber(clicks)}</div>
+    <div style="font-size:12px; color:var(--muted); margin-top:2px;">Clicks</div>
+  `;
+  statsRow.appendChild(clicksStat);
+  
+  const divider = createEl('div');
+  divider.style.cssText = 'width:1px; height:32px; background:var(--stroke);';
+  statsRow.appendChild(divider);
+  
+  const impressionsStat = createEl('div');
+  impressionsStat.style.cssText = 'display:flex; flex-direction:column; align-items:center;';
+  impressionsStat.innerHTML = `
+    <div style="font-size:20px; font-weight:700; color:var(--text);">${fmtNumber(impressions)}</div>
+    <div style="font-size:12px; color:var(--muted); margin-top:2px;">Impressions</div>
+  `;
+  statsRow.appendChild(impressionsStat);
+  
+  stats.appendChild(statsRow);
+  wrapper.appendChild(stats);
+  
+  container.appendChild(wrapper);
 }
 
 function renderBarChart(container, items) {
@@ -847,12 +872,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const ctrCard = createEl('div', 'card chart half');
   ctrCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Click-through rate</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
   const ctrCanvas = createEl('div');
-  ctrCanvas.style.cssText = 'display:flex; align-items:center; justify-content:center; padding:30px 20px;';
   ctrCard.appendChild(ctrCanvas);
-  const ctrSubtitle = createEl('div');
-  ctrSubtitle.style.cssText = 'text-align:center; font-size:12px; color:var(--muted); padding:0 12px 16px;';
-  ctrSubtitle.textContent = `${fmtNumber(totalClicks)} clicks / ${fmtNumber(totalShown)} impressions`;
-  ctrCard.appendChild(ctrSubtitle);
   grid.appendChild(ctrCard);
 
   root.appendChild(grid);
@@ -860,7 +880,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Render charts after layout
   requestAnimationFrame(() => {
     renderLineChart(opensCanvas, seriesOpens);
-    renderGaugeChart(ctrCanvas, parseFloat(ctr), { label: 'CTR', subtitle: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` });
+    renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
     const topC = topCountries(opens30.rows, 50); // Get all countries, limit in table
     renderCountryTable(countriesCanvas, topC, { limit: 5 }); // Show only top 5 + See All button
     renderBarChart(adsCanvas, [

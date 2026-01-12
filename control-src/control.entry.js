@@ -164,29 +164,33 @@ function kpiCard(label, valueStr, trend) {
   val.textContent = valueStr;
   c.appendChild(val);
 
-  const meta = createEl('div', 'kpiMeta');
-  const hint = createEl('div');
-  hint.style.color = 'var(--muted)';
-  hint.style.fontSize = '12px';
-  hint.textContent = 'Compared to previous period';
+  // Only show comparison if there's meaningful trend data
+  if (trend && trend.kind !== 'none') {
+    const meta = createEl('div', 'kpiMeta');
+    const hint = createEl('div');
+    hint.style.color = 'var(--muted)';
+    hint.style.fontSize = '12px';
+    hint.textContent = 'Compared to previous period';
 
-  const chip = createEl('div', 'trend');
-  if (!trend || trend.kind === 'flat') chip.classList.add('trendFlat');
-  if (trend && trend.kind === 'up') chip.classList.add('trendUp');
-  if (trend && trend.kind === 'down') chip.classList.add('trendDown');
-  chip.textContent = trend ? trend.text : '—';
+    const chip = createEl('div', 'trend');
+    if (trend.kind === 'flat') chip.classList.add('trendFlat');
+    if (trend.kind === 'up') chip.classList.add('trendUp');
+    if (trend.kind === 'down') chip.classList.add('trendDown');
+    chip.textContent = trend.text || '—';
 
-  meta.appendChild(hint);
-  meta.appendChild(chip);
-  c.appendChild(meta);
+    meta.appendChild(hint);
+    meta.appendChild(chip);
+    c.appendChild(meta);
+  }
+  
   return c;
 }
 
 function trendFrom(today, prev) {
   const a = Number(today || 0);
   const b = Number(prev || 0);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return { kind: 'flat', text: '—' };
-  if (b === 0 && a === 0) return { kind: 'flat', text: '0%' };
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return { kind: 'none' };
+  if (b === 0 && a === 0) return { kind: 'none' }; // No data to compare
   if (b === 0 && a > 0) return { kind: 'up', text: '↑ new' };
   const pct = ((a - b) / Math.max(1, b)) * 100;
   const r = Math.round(pct);

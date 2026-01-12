@@ -473,6 +473,97 @@ const COUNTRY_NAMES = {
   'SI': 'Slovenia', 'IS': 'Iceland', 'LU': 'Luxembourg', 'MT': 'Malta', 'CY': 'Cyprus', 'ZZ': 'Unknown'
 };
 
+// Render country performance chart with bars showing impressions and clicks
+function renderCountryPerformanceChart(container, items, { showAll = false, limit = 5 } = {}) {
+  container.innerHTML = '';
+  if (!items || items.length === 0) {
+    const msg = createEl('div');
+    msg.style.cssText = 'padding:40px; text-align:center; color:var(--muted); font-size:14px;';
+    msg.textContent = 'No ad performance data yet';
+    container.appendChild(msg);
+    return;
+  }
+  
+  const displayItems = showAll ? items : items.slice(0, limit);
+  const maxTotal = Math.max(...items.map(i => i.total), 1);
+  
+  const chartWrap = createEl('div');
+  chartWrap.style.cssText = 'padding:16px;';
+  
+  for (const item of displayItems) {
+    const row = createEl('div');
+    row.style.cssText = 'margin-bottom:20px;';
+    
+    // Country name and flag
+    const header = createEl('div');
+    header.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;';
+    
+    const countryInfo = createEl('div');
+    countryInfo.style.cssText = 'display:flex; align-items:center; gap:8px;';
+    const countryCode = item.label || '';
+    const countryName = COUNTRY_NAMES[countryCode] || countryCode || 'Unknown';
+    countryInfo.innerHTML = `<span style="font-size:16px;">${getCountryFlag(countryCode)}</span><span style="font-size:14px; font-weight:600;">${countryName}</span>`;
+    header.appendChild(countryInfo);
+    
+    const stats = createEl('div');
+    stats.style.cssText = 'display:flex; align-items:center; gap:16px; font-size:13px;';
+    stats.innerHTML = `
+      <span style="color:var(--text);"><strong>${fmtNumber(item.impressions)}</strong> <span style="color:var(--muted);">impressions</span></span>
+      <span style="color:var(--primary);"><strong>${fmtNumber(item.clicks)}</strong> <span style="color:var(--muted);">clicks</span></span>
+    `;
+    header.appendChild(stats);
+    row.appendChild(header);
+    
+    // Stacked bar
+    const barContainer = createEl('div');
+    barContainer.style.cssText = 'position:relative; height:32px; background:rgba(255,255,255,0.04); border-radius:6px; overflow:hidden;';
+    
+    const totalWidth = (item.total / maxTotal) * 100;
+    const impressionsWidth = item.impressions > 0 ? (item.impressions / item.total) * 100 : 0;
+    const clicksWidth = item.clicks > 0 ? (item.clicks / item.total) * 100 : 0;
+    
+    // Impressions bar (lighter yellow)
+    const impressionsBar = createEl('div');
+    impressionsBar.style.cssText = `position:absolute; left:0; top:0; height:100%; width:${totalWidth}%; background:rgba(245,197,24,0.3); border-radius:6px;`;
+    barContainer.appendChild(impressionsBar);
+    
+    // Clicks bar (bright yellow, overlaid)
+    if (item.clicks > 0) {
+      const clicksBar = createEl('div');
+      clicksBar.style.cssText = `position:absolute; left:0; top:0; height:100%; width:${(item.clicks / maxTotal) * 100}%; background:#f5c518; border-radius:6px;`;
+      barContainer.appendChild(clicksBar);
+    }
+    
+    row.appendChild(barContainer);
+    chartWrap.appendChild(row);
+  }
+  
+  container.appendChild(chartWrap);
+  
+  // "See more" button if there are more countries
+  if (!showAll && items.length > limit) {
+    const btnWrap = createEl('div');
+    btnWrap.style.cssText = 'padding:0 16px 16px; display:flex; justify-content:center;';
+    
+    const btn = createEl('button', 'btn btnGhost');
+    btn.textContent = `See all ${items.length} countries`;
+    btn.style.cssText = 'font-size:13px; padding:10px 20px;';
+    btn.addEventListener('click', () => {
+      openDrawer('Ad Performance — All Countries', (body) => {
+        body.style.padding = '0';
+        body.style.maxHeight = '70vh';
+        body.style.overflowY = 'auto';
+        const allContainer = createEl('div');
+        allContainer.style.cssText = 'padding:16px;';
+        renderCountryPerformanceChart(allContainer, items, { showAll: true });
+        body.appendChild(allContainer);
+      });
+    });
+    btnWrap.appendChild(btn);
+    container.appendChild(btnWrap);
+  }
+}
+
 // Render a clean data table for country/regional breakdown
 function renderCountryTable(container, items, { showAll = false, limit = 5 } = {}) {
   container.innerHTML = '';
@@ -855,20 +946,22 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   opensCard.appendChild(opensCanvas);
   grid.appendChild(opensCard);
 
+  // Ad performance by country (replaces Geographic distribution)
   const countriesCard = createEl('div', 'card chart');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Geographic distribution</div><div class="cardSub">Top countries (last ${rangeDays} days)</div></div></div>`;
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance by country</div><div class="cardSub">Top 5 performing countries (last ${rangeDays} days)</div></div></div>`;
   const countriesCanvas = createEl('div');
   countriesCanvas.style.cssText = 'padding:0 16px 16px;';
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);
 
+  // Bottom row: Impressions vs Clicks + CTR gauge
   const adsCard = createEl('div', 'card chart half');
-  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance</div><div class="cardSub">Impressions vs clicks (last ${rangeDays} days)</div></div></div>`;
+  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Total engagement</div><div class="cardSub">Impressions vs clicks (last ${rangeDays} days)</div></div></div>`;
   const adsCanvas = createEl('div', 'chartCanvas');
   adsCard.appendChild(adsCanvas);
   grid.appendChild(adsCard);
   
-  // CTR as a circular gauge chart (positioned to the right of Ad performance)
+  // CTR as a circular gauge chart (positioned to the right of Total engagement)
   const ctrCard = createEl('div', 'card chart half');
   ctrCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Click-through rate</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
   const ctrCanvas = createEl('div');
@@ -881,8 +974,32 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   requestAnimationFrame(() => {
     renderLineChart(opensCanvas, seriesOpens);
     renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
-    const topC = topCountries(opens30.rows, 50); // Get all countries, limit in table
-    renderCountryTable(countriesCanvas, topC, { limit: 5 }); // Show only top 5 + See All button
+    
+    // Render top 5 countries by ad performance (impressions + clicks combined)
+    const topC = topCountries(adShown30.rows, 50); // Get countries from ad_shown events
+    const topCClicks = topCountries(adClick30.rows, 50); // Get countries from ad_clicked events
+    
+    // Merge impression and click data by country
+    const countryPerf = new Map();
+    for (const c of topC) {
+      countryPerf.set(c.label, { impressions: c.value, clicks: 0 });
+    }
+    for (const c of topCClicks) {
+      const existing = countryPerf.get(c.label) || { impressions: 0, clicks: 0 };
+      existing.clicks = c.value;
+      countryPerf.set(c.label, existing);
+    }
+    
+    // Convert to array and sort by total engagement (impressions + clicks)
+    const countryPerfArray = Array.from(countryPerf.entries()).map(([country, data]) => ({
+      label: country,
+      impressions: data.impressions,
+      clicks: data.clicks,
+      total: data.impressions + data.clicks
+    })).sort((a, b) => b.total - a.total);
+    
+    renderCountryPerformanceChart(countriesCanvas, countryPerfArray, { limit: 5 });
+    
     renderBarChart(adsCanvas, [
       { label: 'Impressions', value: totalShown },
       { label: 'Clicks', value: totalClicks }

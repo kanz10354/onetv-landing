@@ -207,26 +207,87 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
     const v = String(css.getPropertyValue('--primary') || '').trim();
     if (v) stroke = v;
   } catch (_) {}
+  
   const w = container.clientWidth || 640;
   const h = container.clientHeight || 220;
-  const pad = 12;
+  const padLeft = 50;
+  const padRight = 20;
+  const padTop = 20;
+  const padBottom = 40;
+  
   const svg = svgEl('svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
+  svg.style.overflow = 'visible';
 
   const vals = points.map(p => Number(p.y || 0));
   const max = Math.max(1, ...vals);
-  const min = Math.min(0, ...vals);
-  const scaleX = (i) => pad + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (w - pad * 2));
-  const scaleY = (v) => (h - pad) - ((v - min) / (max - min || 1)) * (h - pad * 2);
+  const min = 0; // Always start from 0 for counts
+  
+  const chartWidth = w - padLeft - padRight;
+  const chartHeight = h - padTop - padBottom;
+  
+  const scaleX = (i) => padLeft + (points.length <= 1 ? 0 : (i / (points.length - 1)) * chartWidth);
+  const scaleY = (v) => padTop + chartHeight - ((v - min) / (max - min || 1)) * chartHeight;
 
-  const grid = svgEl('path');
-  grid.setAttribute('d', `M ${pad} ${h - pad} H ${w - pad}`);
-  grid.setAttribute('stroke', 'rgba(255,255,255,0.14)');
-  grid.setAttribute('stroke-width', '1');
-  svg.appendChild(grid);
+  // Horizontal grid lines + Y-axis labels
+  const numYTicks = 5;
+  for (let i = 0; i <= numYTicks; i++) {
+    const val = min + ((max - min) * i / numYTicks);
+    const y = scaleY(val);
+    
+    // Grid line
+    const gridLine = svgEl('line');
+    gridLine.setAttribute('x1', String(padLeft));
+    gridLine.setAttribute('y1', String(y));
+    gridLine.setAttribute('x2', String(w - padRight));
+    gridLine.setAttribute('y2', String(y));
+    gridLine.setAttribute('stroke', i === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)');
+    gridLine.setAttribute('stroke-width', '1');
+    svg.appendChild(gridLine);
+    
+    // Y-axis label
+    const label = svgEl('text');
+    label.setAttribute('x', String(padLeft - 10));
+    label.setAttribute('y', String(y + 4));
+    label.setAttribute('text-anchor', 'end');
+    label.setAttribute('fill', 'rgba(255,255,255,0.5)');
+    label.setAttribute('font-size', '11');
+    label.textContent = Math.round(val).toString();
+    svg.appendChild(label);
+  }
 
+  // X-axis date labels (show every 7th day for 30-day view, or smart spacing)
+  const labelInterval = Math.max(1, Math.floor(points.length / 5));
+  for (let i = 0; i < points.length; i += labelInterval) {
+    const x = scaleX(i);
+    const dateStr = points[i].x || '';
+    const dateObj = new Date(dateStr);
+    const formatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    
+    // Tick mark
+    const tick = svgEl('line');
+    tick.setAttribute('x1', String(x));
+    tick.setAttribute('y1', String(padTop + chartHeight));
+    tick.setAttribute('x2', String(x));
+    tick.setAttribute('y2', String(padTop + chartHeight + 5));
+    tick.setAttribute('stroke', 'rgba(255,255,255,0.3)');
+    tick.setAttribute('stroke-width', '1');
+    svg.appendChild(tick);
+    
+    // Date label
+    const label = svgEl('text');
+    label.setAttribute('x', String(x));
+    label.setAttribute('y', String(padTop + chartHeight + 20));
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('fill', 'rgba(255,255,255,0.5)');
+    label.setAttribute('font-size', '11');
+    label.textContent = formatted;
+    svg.appendChild(label);
+  }
+
+  // Draw line path
   let d = '';
   for (let i = 0; i < points.length; i++) {
     const x = scaleX(i);
@@ -243,13 +304,45 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
   path.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(path);
 
-  const lastIdx = points.length - 1;
-  if (lastIdx >= 0) {
+  // Data point markers with hover
+  const tooltip = createEl('div');
+  tooltip.style.cssText = 'position:absolute; background:rgba(0,0,0,0.9); color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; pointer-events:none; opacity:0; transition:opacity 0.2s; z-index:100; white-space:nowrap;';
+  container.style.position = 'relative';
+  container.appendChild(tooltip);
+  
+  for (let i = 0; i < points.length; i++) {
+    const x = scaleX(i);
+    const y = scaleY(vals[i]);
+    
     const dot = svgEl('circle');
-    dot.setAttribute('cx', String(scaleX(lastIdx)));
-    dot.setAttribute('cy', String(scaleY(vals[lastIdx])));
-    dot.setAttribute('r', '4');
+    dot.setAttribute('cx', String(x));
+    dot.setAttribute('cy', String(y));
+    dot.setAttribute('r', vals[i] > 0 ? '4' : '2');
     dot.setAttribute('fill', stroke);
+    dot.setAttribute('opacity', vals[i] > 0 ? '1' : '0.3');
+    dot.style.cursor = 'pointer';
+    
+    // Hover interaction
+    dot.addEventListener('mouseenter', (e) => {
+      const dateStr = points[i].x || '';
+      const dateObj = new Date(dateStr);
+      const formatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      tooltip.innerHTML = `<strong>${formatted}</strong><br/>Opens: ${vals[i]}`;
+      tooltip.style.opacity = '1';
+      dot.setAttribute('r', '6');
+    });
+    
+    dot.addEventListener('mousemove', (e) => {
+      const rect = container.getBoundingClientRect();
+      tooltip.style.left = (e.clientX - rect.left + 15) + 'px';
+      tooltip.style.top = (e.clientY - rect.top - 10) + 'px';
+    });
+    
+    dot.addEventListener('mouseleave', () => {
+      tooltip.style.opacity = '0';
+      dot.setAttribute('r', vals[i] > 0 ? '4' : '2');
+    });
+    
     svg.appendChild(dot);
   }
 
@@ -1003,10 +1096,6 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
   const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
-
-  // #region agent log
-  try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:969',message:'Dashboard metrics calculated',data:{selectedAdId,validAdIds,todayAdShown,totalShown,adShown30TotalsLength:adShown30.totals?.length,adShown30RowsLength:adShown30.rows?.length,seriesAdShown,filteredTotalsExample:filterTotalsByValidAds(adShown30.totals).slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',runId:'dashboard-render',hypothesisId:'HARDCODED_CHECK'})}).catch(()=>{});}catch(e){}
-  // #endregion
 
   // Top row: Key business metrics (4 cards only)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));

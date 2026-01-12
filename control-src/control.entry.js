@@ -847,8 +847,9 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
     text: String(initial?.text || ''),
     click_url: initial?.click_url ? String(initial.click_url) : '',
     label: String(initial?.label || 'Update'),
-    targeting_mode: String(initial?.targeting_mode || 'global'),
-    target_countries: Array.isArray(initial?.target_countries) ? initial.target_countries.slice() : []
+    // Updates are global for the whole app by default (no country targeting in UI).
+    targeting_mode: 'global',
+    target_countries: []
   };
 
   const wrap = createEl('div', 'grid');
@@ -908,24 +909,10 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
 
   const clickIn = document.createElement('input');
   clickIn.className = 'input';
-  clickIn.placeholder = 'https://... (optional)';
+  clickIn.placeholder = 'https://onetv.media/ (optional)';
   clickIn.value = state.click_url;
   clickIn.addEventListener('input', () => { state.click_url = clickIn.value; });
   grid.appendChild(field('Link (optional)', clickIn));
-
-  const modeSel = document.createElement('select');
-  modeSel.className = 'select';
-  modeSel.innerHTML = `<option value="global">Global</option><option value="countries">Countries</option>`;
-  modeSel.value = state.targeting_mode;
-  modeSel.addEventListener('change', () => { state.targeting_mode = modeSel.value; });
-  grid.appendChild(field('Targeting', modeSel, 'half'));
-
-  const countriesIn = document.createElement('input');
-  countriesIn.className = 'input';
-  countriesIn.placeholder = 'US, CA';
-  countriesIn.value = state.target_countries.join(', ');
-  countriesIn.addEventListener('input', () => { state.target_countries = parseCountries(countriesIn.value); });
-  grid.appendChild(field('Countries', countriesIn, 'half'));
 
   formCard.appendChild(grid);
 
@@ -941,17 +928,26 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
   save.textContent = 'Save';
   save.addEventListener('click', async () => {
     try {
+      const url = String(state.click_url || '').trim();
       const payload = {
         id: state.id || undefined,
         version: String(state.version || '').trim(),
         enabled: Boolean(state.enabled),
         title: String(state.title || '').trim(),
         text: String(state.text || '').trim(),
-        click_url: String(state.click_url || '').trim() || null,
+        // Default download link if not specified.
+        click_url: url || 'https://onetv.media/',
         label: String(state.label || 'Update').trim() || 'Update',
-        targeting_mode: String(state.targeting_mode || 'global'),
-        target_countries: Array.isArray(state.target_countries) ? state.target_countries : []
+        targeting_mode: 'global',
+        target_countries: []
       };
+
+      // #region agent log
+      try {
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderUpdateEditor',message:'saving update payload',data:{hasId:!!payload.id,version:payload.version,enabled:payload.enabled,hasClickUrl:!!payload.click_url,targeting_mode:payload.targeting_mode},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-ui-v2',hypothesisId:'H_ADMIN_UPD_1'})}).catch(()=>{});
+      } catch (_) {}
+      // #endregion
+
       if (state.id) {
         await apiJson('/admin/updates', { method: 'PUT', body: JSON.stringify(payload) });
       } else {

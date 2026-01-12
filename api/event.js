@@ -2,6 +2,7 @@ const { json, noContent } = require('./_lib/response');
 const { normalizeSemver } = require('./_lib/semver');
 const { getAggStore } = require('./_lib/eventAggStore');
 const { markSessionActive, markSessionInactive } = require('./_lib/sessionStore');
+const { upsertInstall } = require('./_lib/installStore');
 
 // NOTE: session_ping is used ONLY for real-time presence (last_seen), and is NOT aggregated.
 const EVENT_TYPES = new Set(['app_open', 'app_close', 'session_ping', 'ad_shown', 'ad_clicked', 'update_shown', 'update_clicked']);
@@ -55,6 +56,7 @@ exports.handler = async (event, context) => {
 
   const ad_id = body?.ad_id ? String(body.ad_id).trim() : null;
   const update_version = body?.update_version ? String(body.update_version).trim() : null;
+  const install_id_hash = body?.install_id ? String(body.install_id).trim() : '';
 
   if ((event_type === 'ad_shown' || event_type === 'ad_clicked') && !ad_id) {
     return json(400, { error: 'missing_ad_id' });
@@ -71,6 +73,13 @@ exports.handler = async (event, context) => {
 
   const country = getCountryFromContext(event, context);
   const now = Date.now();
+
+  // Unique installs (privacy: expects one-way hash, no raw ID). Best-effort only.
+  if (install_id_hash) {
+    try {
+      await upsertInstall(install_id_hash, country, app_version);
+    } catch (_) {}
+  }
 
   // Aggregate only analytics events (never session_ping)
   if (event_type !== 'session_ping') {

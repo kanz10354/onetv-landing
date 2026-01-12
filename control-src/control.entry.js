@@ -1185,8 +1185,14 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
 
   // Top row: Key business metrics (3 cards)
-  // NOTE: This is NOT unique users (we don't track users/devices). It's total opens (all-time window we queried).
-  grid.appendChild(kpiCard('All-time app opens', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'Total opens' }));
+  // Unique installs (one per machine) from /admin/installs (privacy: one-way hash, no raw IDs).
+  let installsTotal = 0;
+  try {
+    const ir = await fetch('/admin/installs', { headers: { 'Accept': 'application/json' } });
+    const ij = ir.ok ? await ir.json() : null;
+    installsTotal = Number(ij?.installs_total || 0);
+  } catch (_) {}
+  grid.appendChild(kpiCard('Unique installs', fmtNumber(installsTotal), { kind: 'flat', text: 'One per machine' }));
   const activeCard = kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' });
   const activeValueEl = activeCard.querySelector('[data-kpi-value]');
   grid.appendChild(activeCard);

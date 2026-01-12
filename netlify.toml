@@ -43,6 +43,11 @@
   status = 200
 
 [[redirects]]
+  from = "/admin/installs"
+  to = "/.netlify/functions/admin-installs"
+  status = 200
+
+[[redirects]]
   from = "/admin/init-sessions"
   to = "/.netlify/functions/admin-init-sessions"
   status = 200

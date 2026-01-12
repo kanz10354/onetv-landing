@@ -74,7 +74,7 @@ async function getActiveSessionCount() {
     SELECT COUNT(*)::int AS count
     FROM public.onetv_sessions
     WHERE status = 'active' 
-      AND last_seen >= NOW() - INTERVAL '2 minutes'
+      AND last_seen >= NOW() - INTERVAL '30 seconds'
   `, []);
   
   return result.rows[0]?.count || 0;

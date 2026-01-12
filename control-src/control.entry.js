@@ -164,6 +164,7 @@ function kpiCard(label, valueStr, trend) {
   const val = createEl('div');
   val.textContent = valueStr;
   val.style.cssText = 'font-size:64px; font-weight:700; line-height:1; color:#fff; letter-spacing:-0.03em;';
+  val.dataset.kpiValue = '1';
   c.appendChild(val);
   
   // Add info/trend badge in bottom-right corner
@@ -1194,8 +1195,32 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
 
   // Top row: Key business metrics (3 cards)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
-  grid.appendChild(kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' }));
+  const activeCard = kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' });
+  const activeValueEl = activeCard.querySelector('[data-kpi-value]');
+  grid.appendChild(activeCard);
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
+
+  // Keep Active now updated without manual refresh (2s polling).
+  const __dashToken = currentRenderToken;
+  if (activeValueEl) {
+    const tick = async () => {
+      if (__dashToken != currentRenderToken) return; // route changed
+      try {
+        const r = await fetch('/admin/active-now', { headers: { 'Accept': 'application/json' } });
+        const j = r.ok ? await r.json() : null;
+        const n = Number(j?.active_count || 0);
+        activeValueEl.textContent = fmtNumber(n);
+        // #region agent log
+        try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'active-now-pre',hypothesisId:'H5_dashboard_poll',location:'control.entry.js:dashboard(active-now poll)',message:'active-now polled',data:{status:r?.status||null,active_count:n},timestamp:Date.now()})}).catch(()=>{});}catch(_){}
+        // #endregion
+      } catch (e) {}
+    };
+    tick();
+    const iv = setInterval(() => { tick(); }, 2000);
+    // Ensure it stops on route change
+    const stopIfRouteChanges = () => { if (__dashToken != currentRenderToken) { try { clearInterval(iv); } catch (_) {} window.removeEventListener('hashchange', stopIfRouteChanges); } };
+    window.addEventListener('hashchange', stopIfRouteChanges);
+  }
 
   // Charts
   const opensCard = createEl('div', 'card chart');

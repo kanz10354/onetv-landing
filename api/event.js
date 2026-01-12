@@ -26,7 +26,8 @@ function __dbg(payload) {
 }
 // #endregion
 
-const EVENT_TYPES = new Set(['app_open', 'app_close', 'ad_shown', 'ad_clicked', 'update_shown', 'update_clicked']);
+// NOTE: session_ping is used ONLY for real-time presence (last_seen), and is NOT aggregated.
+const EVENT_TYPES = new Set(['app_open', 'app_close', 'session_ping', 'ad_shown', 'ad_clicked', 'update_shown', 'update_clicked']);
 
 function getCountryFromContext(event, context) {
   try {
@@ -105,40 +106,43 @@ exports.handler = async (event, context) => {
   const country = getCountryFromContext(event, context);
   const now = Date.now();
 
-  const hourlyRow = {
-    bucket_start: toUtcHourBucket(now),
-    country,
-    app_version,
-    event_type,
-    ref_type,
-    ref_id
-  };
+  // Aggregate only analytics events (never session_ping)
+  if (event_type !== 'session_ping') {
+    const hourlyRow = {
+      bucket_start: toUtcHourBucket(now),
+      country,
+      app_version,
+      event_type,
+      ref_type,
+      ref_id
+    };
 
-  const dailyRow = {
-    day: toUtcDay(now),
-    country,
-    app_version,
-    event_type,
-    ref_type,
-    ref_id
-  };
+    const dailyRow = {
+      day: toUtcDay(now),
+      country,
+      app_version,
+      event_type,
+      ref_type,
+      ref_id
+    };
 
-  const store = getAggStore();
-  try {
-    await Promise.all([
-      store.incrHourly(hourlyRow, 1),
-      store.incrDaily(dailyRow, 1)
-    ]);
-  } catch (e) {
-    // Privacy-first behavior: never fail the app UX because analytics is down.
-    try { console.error('[ONETV][event] aggregation failed', String(e?.code || ''), String(e?.message || '').slice(0, 160)); } catch (_) {}
+    const store = getAggStore();
+    try {
+      await Promise.all([
+        store.incrHourly(hourlyRow, 1),
+        store.incrDaily(dailyRow, 1)
+      ]);
+    } catch (e) {
+      // Privacy-first behavior: never fail the app UX because analytics is down.
+      try { console.error('[ONETV][event] aggregation failed', String(e?.code || ''), String(e?.message || '').slice(0, 160)); } catch (_) {}
+    }
   }
 
   // Real-time session tracking
   const session_id = String(body?.session_id || '').trim();
   if (session_id) {
     try {
-      if (event_type === 'app_open') {
+      if (event_type === 'app_open' || event_type === 'session_ping') {
         await markSessionActive(session_id, country, app_version);
       } else if (event_type === 'app_close') {
         await markSessionInactive(session_id);

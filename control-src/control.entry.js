@@ -946,22 +946,14 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   opensCard.appendChild(opensCanvas);
   grid.appendChild(opensCard);
 
-  // Ad performance by country (replaces Geographic distribution)
-  const countriesCard = createEl('div', 'card chart');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance by country</div><div class="cardSub">Top 5 performing countries (last ${rangeDays} days)</div></div></div>`;
-  const countriesCanvas = createEl('div');
-  countriesCanvas.style.cssText = 'padding:0 16px 16px;';
+  // Bottom row: Top countries bar chart + CTR gauge
+  const countriesCard = createEl('div', 'card chart half');
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Ad performance by country (last ${rangeDays} days)</div></div></div>`;
+  const countriesCanvas = createEl('div', 'chartCanvas');
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);
-
-  // Bottom row: Impressions vs Clicks + CTR gauge
-  const adsCard = createEl('div', 'card chart half');
-  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Total engagement</div><div class="cardSub">Impressions vs clicks (last ${rangeDays} days)</div></div></div>`;
-  const adsCanvas = createEl('div', 'chartCanvas');
-  adsCard.appendChild(adsCanvas);
-  grid.appendChild(adsCard);
   
-  // CTR as a circular gauge chart (positioned to the right of Total engagement)
+  // CTR as a circular gauge chart (positioned to the right of countries chart)
   const ctrCard = createEl('div', 'card chart half');
   ctrCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Click-through rate</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
   const ctrCanvas = createEl('div');
@@ -975,7 +967,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     renderLineChart(opensCanvas, seriesOpens);
     renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
     
-    // Render top 5 countries by ad performance (impressions + clicks combined)
+    // Render top 5 countries by ad performance (impressions + clicks combined) as bar chart
     const topC = topCountries(adShown30.rows, 50); // Get countries from ad_shown events
     const topCClicks = topCountries(adClick30.rows, 50); // Get countries from ad_clicked events
     
@@ -993,17 +985,18 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     // Convert to array and sort by total engagement (impressions + clicks)
     const countryPerfArray = Array.from(countryPerf.entries()).map(([country, data]) => ({
       label: country,
+      value: data.impressions + data.clicks, // Total engagement
       impressions: data.impressions,
-      clicks: data.clicks,
-      total: data.impressions + data.clicks
-    })).sort((a, b) => b.total - a.total);
+      clicks: data.clicks
+    })).sort((a, b) => b.value - a.value).slice(0, 5);
     
-    renderCountryPerformanceChart(countriesCanvas, countryPerfArray, { limit: 5 });
+    // Add country names for display
+    const countryBars = countryPerfArray.map(c => ({
+      label: COUNTRY_NAMES[c.label] || c.label,
+      value: c.value
+    }));
     
-    renderBarChart(adsCanvas, [
-      { label: 'Impressions', value: totalShown },
-      { label: 'Clicks', value: totalClicks }
-    ]);
+    renderBarChart(countriesCanvas, countryBars);
   });
 }
 

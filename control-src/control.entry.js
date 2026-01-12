@@ -356,6 +356,7 @@ function renderBarChart(container, items) {
   const w = container.clientWidth || 640;
   const h = container.clientHeight || 220;
   const pad = 24;
+  const topPad = 60; // Extra space at top to push bars down
   const bottomPad = 50; // Extra space for labels
   const svg = svgEl('svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -382,7 +383,7 @@ function renderBarChart(container, items) {
 
   for (let i = 0; i < items.length; i++) {
     const v = Number(items[i].value || 0);
-    const bh = (v / max) * (h - pad - bottomPad);
+    const bh = (v / max) * (h - topPad - bottomPad); // Use topPad in calculation
     const x = startX + i * (totalBarSpace + gap);
     const y = (h - bottomPad) - bh;
     

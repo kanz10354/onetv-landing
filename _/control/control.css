@@ -287,8 +287,10 @@ body {
   display: flex; 
   flex-direction: column; 
   justify-content: flex-end; 
+  align-items: center;
+  padding-top: 40px;
 }
-.chartCanvas.tall { height: 260px; }
+.chartCanvas.tall { height: 260px; padding-top: 0; }
 
 /* Badges */
 .badge {

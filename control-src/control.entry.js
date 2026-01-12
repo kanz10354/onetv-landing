@@ -2609,6 +2609,7 @@ async function renderPlaceholder(root, title, sub) {
 
 // Track current render to prevent race conditions
 let currentRenderToken = 0;
+let __didInitialRouteRender = false;
 
 async function renderRoute(route, params = null, opts = {}) {
   const root = $('routeRoot');
@@ -2619,7 +2620,11 @@ async function renderRoute(route, params = null, opts = {}) {
   setActiveNav(route);
   setTopbar(route);
 
-  const preserve = Boolean(opts && opts.preserve);
+  const preserveExplicit = opts && Object.prototype.hasOwnProperty.call(opts, 'preserve');
+  // Default behavior:
+  // - First render: show loading skeleton (preserve=false)
+  // - Subsequent renders (nav/refresh): keep current UI visible and swap when ready (preserve=true)
+  const preserve = preserveExplicit ? Boolean(opts.preserve) : Boolean(__didInitialRouteRender);
   if (!preserve) {
     root.innerHTML = '<div style="padding:40px; text-align:center; color:var(--muted);">Loading...</div>';
   } else {
@@ -2670,6 +2675,8 @@ async function renderRoute(route, params = null, opts = {}) {
     fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderRoute',message:'route render swapped',data:{route,preserve,ms:(Date.now()-t0),newChildren:root.childElementCount},timestamp:Date.now(),sessionId:'debug-session',runId:'admin-refresh-v1',hypothesisId:'H_NAV_2'})}).catch(()=>{});
   } catch (_) {}
   // #endregion
+
+  __didInitialRouteRender = true;
 }
 
 function wireDrawer() {

@@ -119,8 +119,7 @@ function setTopbar(route) {
     dashboard: ['Dashboard', 'Today at a glance'],
     ads: ['Ads', 'Manage the active promotion'],
     updates: ['Updates', 'Manage update prompts'],
-    insights: ['Insights', 'Explore trends and distribution'],
-    system: ['System', 'Health and configuration']
+    // insights/system removed from UI
   };
   const v = map[route] || map.dashboard;
   t.textContent = v[0];
@@ -137,7 +136,7 @@ function routeFromHash() {
   const h = String(window.location.hash || '');
   const m = /^#\/([a-z-]+)$/.exec(h);
   const r = m ? m[1] : 'dashboard';
-  if (!['dashboard', 'ads', 'updates', 'insights', 'system'].includes(r)) return 'dashboard';
+  if (!['dashboard', 'ads', 'updates'].includes(r)) return 'dashboard';
   return r;
 }
 
@@ -2587,8 +2586,6 @@ async function renderRoute(route, params = null) {
   if (route === 'dashboard') await renderDashboard(root, rangeDays, params);
   else if (route === 'ads') await renderAds(root);
   else if (route === 'updates') await renderUpdates(root);
-  else if (route === 'insights') await renderInsights(root);
-  else if (route === 'system') await renderSystem(root);
   else await renderDashboard(root, rangeDays, params);
 
   // Check if we're still the current route

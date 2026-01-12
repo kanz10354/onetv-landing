@@ -869,11 +869,11 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   titleRow.appendChild(title);
   header.appendChild(titleRow);
   
-  // Organized filter row
+  // Organized filter row with all controls
   const filterRow = createEl('div');
-  filterRow.style.cssText = 'display:flex; align-items:center; gap:12px; flex-wrap:wrap;';
+  filterRow.style.cssText = 'display:flex; align-items:center; gap:16px; flex-wrap:wrap;';
   
-  // Ad filter
+  // Ad filter group
   const adFilterGroup = createEl('div');
   adFilterGroup.style.cssText = 'display:flex; align-items:center; gap:8px;';
   const filterLabel = createEl('div');
@@ -897,6 +897,36 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   }
   adFilterGroup.appendChild(adSelect);
   filterRow.appendChild(adFilterGroup);
+  
+  // Date range selector
+  const rangeGroup = createEl('div');
+  rangeGroup.style.cssText = 'display:flex; align-items:center; gap:8px;';
+  const rangeLabel = createEl('div');
+  rangeLabel.style.cssText = 'font-size:13px; color:var(--muted); font-weight:500;';
+  rangeLabel.textContent = 'Period:';
+  rangeGroup.appendChild(rangeLabel);
+  
+  const rangeSelect = createEl('select', 'select');
+  rangeSelect.innerHTML = `
+    <option value="7">Last 7 days</option>
+    <option value="30" ${rangeDays === 30 ? 'selected' : ''}>Last 30 days</option>
+    <option value="90">Last 90 days</option>
+  `;
+  rangeSelect.value = String(rangeDays);
+  rangeSelect.addEventListener('change', async () => {
+    await renderRoute('dashboard', selectedAdId);
+  });
+  rangeGroup.appendChild(rangeSelect);
+  filterRow.appendChild(rangeGroup);
+  
+  // Refresh button
+  const refreshBtn = createEl('button', 'btn btnPrimary');
+  refreshBtn.textContent = 'Refresh';
+  refreshBtn.style.cssText = 'padding:8px 16px; font-size:13px;';
+  refreshBtn.addEventListener('click', async () => {
+    await renderRoute('dashboard', selectedAdId);
+  });
+  filterRow.appendChild(refreshBtn);
   
   header.appendChild(filterRow);
   root.appendChild(header);
@@ -967,6 +997,10 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
   const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
+
+  // #region agent log
+  try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:969',message:'Dashboard metrics calculated',data:{selectedAdId,validAdIds,todayAdShown,totalShown,adShown30TotalsLength:adShown30.totals?.length,adShown30RowsLength:adShown30.rows?.length,seriesAdShown,filteredTotalsExample:filterTotalsByValidAds(adShown30.totals).slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',runId:'dashboard-render',hypothesisId:'HARDCODED_CHECK'})}).catch(()=>{});}catch(e){}
+  // #endregion
 
   // Top row: Key business metrics (4 cards only)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));

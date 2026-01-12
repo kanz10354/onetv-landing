@@ -111,6 +111,12 @@ function setTopbar(route) {
   const v = map[route] || map.dashboard;
   t.textContent = v[0];
   s.textContent = v[1];
+  
+  // Hide topbar controls on dashboard (it has its own inline controls)
+  const topbarRight = document.querySelector('.topbarRight');
+  if (topbarRight) {
+    topbarRight.style.display = route === 'dashboard' ? 'none' : 'flex';
+  }
 }
 
 function routeFromHash() {

@@ -152,44 +152,39 @@ function card(title, sub) {
 
 function kpiCard(label, valueStr, trend) {
   const c = createEl('div', 'card kpi');
-  c.style.cssText = 'padding:28px 32px; display:flex; flex-direction:column; gap:16px; min-height:140px; position:relative;';
+  c.style.cssText = 'padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:160px; text-align:center; position:relative;';
   
-  // Title with trend badge inline
-  const titleRow = createEl('div');
-  titleRow.style.cssText = 'display:flex; align-items:center; gap:10px;';
-  
+  // Small muted title at top
   const tt = createEl('div');
   tt.textContent = label;
-  tt.style.cssText = 'font-size:14px; font-weight:500; color:rgba(255,255,255,0.65); letter-spacing:0.01em;';
-  titleRow.appendChild(tt);
-  
-  // Add trend badge next to title if meaningful
-  if (trend && trend.kind !== 'none') {
-    const chip = createEl('div');
-    chip.textContent = trend.text || '—';
-    chip.style.cssText = 'font-size:12px; font-weight:600; padding:4px 10px; border-radius:12px; letter-spacing:0.02em;';
-    
-    if (trend.kind === 'flat') {
-      chip.style.background = 'rgba(156, 163, 175, 0.12)';
-      chip.style.color = '#9ca3af';
-    } else if (trend.kind === 'up') {
-      chip.style.background = 'rgba(74, 222, 128, 0.12)';
-      chip.style.color = '#4ade80';
-    } else if (trend.kind === 'down') {
-      chip.style.background = 'rgba(248, 113, 113, 0.12)';
-      chip.style.color = '#f87171';
-    }
-    
-    titleRow.appendChild(chip);
-  }
-  
-  c.appendChild(titleRow);
+  tt.style.cssText = 'font-size:13px; font-weight:500; color:rgba(255,255,255,0.5); letter-spacing:0.03em; text-transform:uppercase; margin-bottom:20px;';
+  c.appendChild(tt);
 
-  // Large value
+  // Huge centered value
   const val = createEl('div');
   val.textContent = valueStr;
-  val.style.cssText = 'font-size:48px; font-weight:700; line-height:1; color:#fff; letter-spacing:-0.02em;';
+  val.style.cssText = 'font-size:64px; font-weight:700; line-height:1; color:#fff; letter-spacing:-0.03em;';
   c.appendChild(val);
+  
+  // Add trend indicator as a small badge below number (only if meaningful)
+  if (trend && trend.kind !== 'none') {
+    const badge = createEl('div');
+    badge.textContent = trend.text || '—';
+    badge.style.cssText = 'font-size:11px; font-weight:600; margin-top:12px; padding:4px 12px; border-radius:12px; letter-spacing:0.02em;';
+    
+    if (trend.kind === 'flat') {
+      badge.style.background = 'rgba(156, 163, 175, 0.12)';
+      badge.style.color = '#9ca3af';
+    } else if (trend.kind === 'up') {
+      badge.style.background = 'rgba(74, 222, 128, 0.12)';
+      badge.style.color = '#4ade80';
+    } else if (trend.kind === 'down') {
+      badge.style.background = 'rgba(248, 113, 113, 0.12)';
+      badge.style.color = '#f87171';
+    }
+    
+    c.appendChild(badge);
+  }
   
   return c;
 }

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneTV Control (build 1768224600)</title>
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet" />
+    <!-- Extra cache busting for stubborn browsers/proxies (in addition to Netlify headers) -->
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <link rel="stylesheet" href="/_/control/control.css?v=1768225900" />
+  </head>
+  <body class="boot">
+    <div id="bootScreen" class="bootScreen" aria-live="polite">
+      <div class="bootCard">
+        <div class="bootTitle">OneTV Control</div>
+        <div class="bootSub">Checking session…</div>
+        <div class="bootSpinner" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="app" class="app">
+      <!-- Auth is handled by cookie session; unauthenticated users are redirected to /_/control/login.html -->
+      <div class="shell" hidden>
+        <aside class="sidebar" aria-label="Navigation">
+          <div class="brand">
+            <div class="brandMark"></div>
+            <div class="brandText">
+              <div class="brandName">OneTV</div>
+              <div class="brandSub">Control</div>
+            </div>
+          </div>
+
+          <nav class="nav">
+            <a class="navItem isActive" href="#/dashboard" data-route="dashboard">Dashboard</a>
+            <a class="navItem" href="#/ads" data-route="ads">Ads</a>
+            <a class="navItem" href="#/updates" data-route="updates">Updates</a>
+            <a class="navItem" href="#/insights" data-route="insights">Insights</a>
+            <a class="navItem" href="#/system" data-route="system">System</a>
+          </nav>
+
+          <div class="sidebarFoot">
+            <div class="footRow">
+              <div class="footLabel">Session</div>
+              <button id="logoutBtn" class="footAction" type="button">Sign out</button>
+            </div>
+          </div>
+        </aside>
+
+        <main class="content" aria-label="Main content">
+          <header class="topbar">
+            <div class="topbarLeft">
+              <div class="pageTitle" id="pageTitle">Dashboard</div>
+              <div class="pageSub" id="pageSub">Today at a glance</div>
+            </div>
+            <div class="topbarRight">
+              <select id="rangeSelect" class="select" aria-label="Date range">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+              </select>
+              <button id="refreshBtn" class="btn btnPrimary" type="button">Refresh</button>
+            </div>
+          </header>
+
+          <div id="toastHost" class="toastHost" aria-live="polite"></div>
+
+          <section id="routeRoot" class="routeRoot"></section>
+
+          <!-- Slide-over -->
+          <div id="overlay" class="overlay" hidden>
+            <div class="drawer" role="dialog" aria-modal="true">
+              <div class="drawerHead">
+                <div class="drawerTitle" id="drawerTitle">Edit</div>
+                <button id="drawerClose" class="iconBtn" type="button" aria-label="Close">✕</button>
+              </div>
+              <div id="drawerBody" class="drawerBody"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      // Debug: proves which HTML build is loaded, even if control.js is cached.
+      try {
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            location: 'control.index.html:BOOT',
+            message: 'Control HTML loaded',
+            data: {
+              htmlBuildId: 'control-html-1768224600',
+              href: String(window.location.href),
+              title: String(document.title),
+              ua: String(navigator.userAgent || ''),
+              scripts: Array.from(document.querySelectorAll('script')).map((s) => s.src || '[inline]')
+            },
+            timestamp: Date.now(),
+            sessionId: 'debug-session',
+            runId: 'html-build',
+            hypothesisId: 'CACHE2'
+          })
+        }).catch(() => {});
+      } catch (_) {}
+    </script>
+    <script src="/_/control/control.js?v=1768225900"></script>
+  </body>
+</html>
+

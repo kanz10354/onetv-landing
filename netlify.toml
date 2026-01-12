@@ -1,15 +1,100 @@
 [build]
   publish = "."
-  command = "npm install"
+  # Build the admin/control UI bundle on every deploy so /_/control/control.js stays in sync with control-src/.
+  command = "npm install && npm run build:control"
   functions = "api"
+
+[[redirects]]
+  from = "/config"
+  to = "/.netlify/functions/config"
+  status = 200
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/event"
+  to = "/.netlify/functions/event"
+  status = 200
+
+[[redirects]]
+  from = "/admin/state"
+  to = "/.netlify/functions/admin-state"
+  status = 200
+
+[[redirects]]
+  from = "/admin/ad"
+  to = "/.netlify/functions/admin-ad"
+  status = 200
+
+[[redirects]]
+  from = "/admin/updates"
+  to = "/.netlify/functions/admin-updates"
+  status = 200
+
+[[redirects]]
+  from = "/admin/insights"
+  to = "/.netlify/functions/admin-insights"
+  status = 200
+
+[[redirects]]
+  from = "/admin/logout"
+  to = "/.netlify/functions/admin-logout"
+  status = 200
+
+[[redirects]]
+  from = "/admin/bootstrap"
+  to = "/.netlify/functions/admin-bootstrap"
+  status = 200
+
+[[redirects]]
+  from = "/admin/request-reset"
+  to = "/.netlify/functions/admin-request-reset"
+  status = 200
+
+[[redirects]]
+  from = "/admin/reset"
+  to = "/.netlify/functions/admin-reset"
+  status = 200
+
+[[redirects]]
+  from = "/admin/login"
+  to = "/.netlify/functions/admin-login"
+  status = 200
+
+[[redirects]]
+  from = "/_/control/login"
+  to = "/_/control/login.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/_/control/*"
+  to = "/_/control/index.html"
+  status = 200
+
+# Keep /admin APIs as-is, but move the UI to /_/control (less discoverable)
+[[redirects]]
+  from = "/admin"
+  to = "/_/control/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin/"
+  to = "/_/control/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/_/control/:splat"
+  status = 301
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
-
-[functions]
-  node_bundler = "esbuild"
 
 [[headers]]
   for = "/*"
@@ -29,3 +114,25 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Admin/control overrides (must come AFTER the generic *.js/*.css caching rules)
+[[headers]]
+  for = "/_/control/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+
+[[headers]]
+  for = "/_/control/*.js"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/_/control/*.css"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"

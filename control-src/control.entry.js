@@ -1,0 +1,1949 @@
+// Production-built entry for OneTV Control UI.
+// Built output is deployed to: /_/control/control.js
+// Requirements: no eval, no new Function, no HMR, no dev runtime.
+
+import { ImageCropEditor } from './ImageCropEditor.js';
+
+function $(id) { return document.getElementById(id); }
+
+// #region agent log
+try {
+  const scripts = Array.from(document.querySelectorAll('script')).map((s) => s.src).filter(Boolean);
+  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      location: 'control.entry.js:BOOT',
+      message: 'Control bundle loaded',
+      data: { buildId: 'control-2026-01-12-1', href: String(window.location.href), scripts },
+      timestamp: Date.now(),
+      sessionId: 'debug-session',
+      runId: 'bundle-test',
+      hypothesisId: 'CACHE1'
+    })
+  }).catch(() => {});
+} catch (_) {}
+// #endregion
+
+function fmtNumber(n) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v)) return '0';
+  return v.toLocaleString(undefined);
+}
+
+function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+
+function toast(kind, title, text, timeoutMs = 2800) {
+  // #region agent log
+  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:17',message:'Toast called',data:{kind,title,text},timestamp:Date.now(),sessionId:'debug-session',runId:'toast-test',hypothesisId:'T1'})}).catch(()=>{});
+  // #endregion
+  let host = $('toastHost');
+  if (!host) {
+    // Some deployments accidentally load the control bundle into a page missing the toast host.
+    // Make toasts resilient by creating the host on-demand.
+    try {
+      host = document.createElement('div');
+      host.id = 'toastHost';
+      host.className = 'toastHost';
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+      // #region agent log
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:TOAST_HOST',message:'toastHost missing; created fallback host',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'toast-test',hypothesisId:'T2'})}).catch(()=>{});
+      // #endregion
+    } catch (_) {
+      // If we can’t create the host, at least fall back to an alert so the admin gets feedback.
+      try { alert(`${title || 'Notice'}\n\n${text || ''}`); } catch (_) {}
+      return;
+    }
+  }
+  const el = document.createElement('div');
+  el.className = `toast ${kind === 'ok' ? 'ok' : 'err'}`;
+  el.innerHTML = `<div class="toastTitle"></div><div class="toastText"></div>`;
+  el.querySelector('.toastTitle').textContent = title || (kind === 'ok' ? 'Saved' : 'Something went wrong');
+  el.querySelector('.toastText').textContent = text || '';
+  host.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (_) {} }, timeoutMs);
+}
+
+async function apiJson(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(opts.headers || {}),
+      'Cache-Control': 'no-store'
+    },
+    redirect: 'follow'
+  });
+  const txt = await res.text();
+  let body = {};
+  try { body = txt ? JSON.parse(txt) : {}; } catch (_) {}
+  if (!res.ok) {
+    const err = body?.error || `http_${res.status}`;
+    const e = new Error(err);
+    e.status = res.status;
+    e.body = body;
+    throw e;
+  }
+  return body;
+}
+
+function gotoLogin() {
+  window.location.href = '/_/control/login.html';
+}
+
+function showApp() {
+  try {
+    document.body.classList.remove('boot');
+    const shell = document.querySelector('.shell');
+    if (shell) shell.hidden = false;
+    const bs = document.getElementById('bootScreen');
+    if (bs) bs.style.display = 'none';
+  } catch (_) {}
+}
+
+async function assertAuthed() {
+  // Forces a real request; server redirects to login if unauthenticated.
+  try {
+    await fetch('/admin/state', { method: 'GET', headers: { Accept: 'application/json', 'Cache-Control': 'no-store' } })
+      .then(async (r) => {
+        // #region agent log
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:67',message:'Auth check response',data:{status:r.status,ok:r.ok},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'D2'})}).catch(()=>{});
+        // #endregion
+        if (r.status === 401) throw new Error('unauthorized');
+        if (!r.ok) throw new Error('unhealthy');
+        return r;
+      });
+  } catch (_) {
+    gotoLogin();
+    throw _;
+  }
+}
+
+function setActiveNav(route) {
+  for (const a of document.querySelectorAll('.navItem')) {
+    a.classList.toggle('isActive', a.dataset.route === route);
+  }
+}
+
+function setTopbar(route) {
+  const t = $('pageTitle');
+  const s = $('pageSub');
+  const map = {
+    dashboard: ['Dashboard', 'Today at a glance'],
+    ads: ['Ads', 'Manage the active promotion'],
+    updates: ['Updates', 'Manage update prompts'],
+    insights: ['Insights', 'Explore trends and distribution'],
+    system: ['System', 'Health and configuration']
+  };
+  const v = map[route] || map.dashboard;
+  t.textContent = v[0];
+  s.textContent = v[1];
+}
+
+function routeFromHash() {
+  const h = String(window.location.hash || '');
+  const m = /^#\/([a-z-]+)$/.exec(h);
+  const r = m ? m[1] : 'dashboard';
+  if (!['dashboard', 'ads', 'updates', 'insights', 'system'].includes(r)) return 'dashboard';
+  return r;
+}
+
+function createEl(tag, cls) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  return el;
+}
+
+function card(title, sub) {
+  const c = createEl('div', 'card');
+  const head = createEl('div', 'cardHeader');
+  const left = createEl('div');
+  const tt = createEl('div', 'cardTitle');
+  tt.textContent = title;
+  left.appendChild(tt);
+  if (sub) {
+    const ss = createEl('div', 'cardSub');
+    ss.textContent = sub;
+    left.appendChild(ss);
+  }
+  head.appendChild(left);
+  c.appendChild(head);
+  return c;
+}
+
+function kpiCard(label, valueStr, trend) {
+  const c = createEl('div', 'card kpi');
+  const head = createEl('div', 'cardHeader');
+  const left = createEl('div');
+  const tt = createEl('div', 'cardTitle');
+  tt.textContent = label;
+  left.appendChild(tt);
+  head.appendChild(left);
+  c.appendChild(head);
+
+  const val = createEl('div', 'kpiValue');
+  val.textContent = valueStr;
+  c.appendChild(val);
+
+  const meta = createEl('div', 'kpiMeta');
+  const hint = createEl('div');
+  hint.style.color = 'var(--muted)';
+  hint.style.fontSize = '12px';
+  hint.textContent = 'Compared to previous period';
+
+  const chip = createEl('div', 'trend');
+  if (!trend || trend.kind === 'flat') chip.classList.add('trendFlat');
+  if (trend && trend.kind === 'up') chip.classList.add('trendUp');
+  if (trend && trend.kind === 'down') chip.classList.add('trendDown');
+  chip.textContent = trend ? trend.text : '—';
+
+  meta.appendChild(hint);
+  meta.appendChild(chip);
+  c.appendChild(meta);
+  return c;
+}
+
+function trendFrom(today, prev) {
+  const a = Number(today || 0);
+  const b = Number(prev || 0);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return { kind: 'flat', text: '—' };
+  if (b === 0 && a === 0) return { kind: 'flat', text: '0%' };
+  if (b === 0 && a > 0) return { kind: 'up', text: '↑ new' };
+  const pct = ((a - b) / Math.max(1, b)) * 100;
+  const r = Math.round(pct);
+  if (r > 0) return { kind: 'up', text: `↑ ${r}%` };
+  if (r < 0) return { kind: 'down', text: `↓ ${Math.abs(r)}%` };
+  return { kind: 'flat', text: '0%' };
+}
+
+function svgEl(name) {
+  return document.createElementNS('http://www.w3.org/2000/svg', name);
+}
+
+function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
+  container.innerHTML = '';
+  // Prefer theme accent if present
+  try {
+    const css = getComputedStyle(document.documentElement);
+    const v = String(css.getPropertyValue('--primary') || '').trim();
+    if (v) stroke = v;
+  } catch (_) {}
+  const w = container.clientWidth || 640;
+  const h = container.clientHeight || 220;
+  const pad = 12;
+  const svg = svgEl('svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  const vals = points.map(p => Number(p.y || 0));
+  const max = Math.max(1, ...vals);
+  const min = Math.min(0, ...vals);
+  const scaleX = (i) => pad + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (w - pad * 2));
+  const scaleY = (v) => (h - pad) - ((v - min) / (max - min || 1)) * (h - pad * 2);
+
+  const grid = svgEl('path');
+  grid.setAttribute('d', `M ${pad} ${h - pad} H ${w - pad}`);
+  grid.setAttribute('stroke', 'rgba(255,255,255,0.14)');
+  grid.setAttribute('stroke-width', '1');
+  svg.appendChild(grid);
+
+  let d = '';
+  for (let i = 0; i < points.length; i++) {
+    const x = scaleX(i);
+    const y = scaleY(vals[i]);
+    d += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+  }
+
+  const path = svgEl('path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', stroke);
+  path.setAttribute('stroke-width', '2.5');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+
+  const lastIdx = points.length - 1;
+  if (lastIdx >= 0) {
+    const dot = svgEl('circle');
+    dot.setAttribute('cx', String(scaleX(lastIdx)));
+    dot.setAttribute('cy', String(scaleY(vals[lastIdx])));
+    dot.setAttribute('r', '4');
+    dot.setAttribute('fill', stroke);
+    svg.appendChild(dot);
+  }
+
+  container.appendChild(svg);
+}
+
+function renderBarChart(container, items) {
+  container.innerHTML = '';
+  const w = container.clientWidth || 640;
+  const h = container.clientHeight || 220;
+  const pad = 12;
+  const svg = svgEl('svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  const vals = items.map(i => Number(i.value || 0));
+  const max = Math.max(1, ...vals);
+  const n = Math.max(1, items.length);
+  const gap = 8;
+  const barW = (w - pad * 2 - gap * (n - 1)) / n;
+
+  const axis = svgEl('path');
+  axis.setAttribute('d', `M ${pad} ${h - pad} H ${w - pad}`);
+  axis.setAttribute('stroke', 'rgba(255,255,255,0.14)');
+  axis.setAttribute('stroke-width', '1');
+  svg.appendChild(axis);
+
+  for (let i = 0; i < items.length; i++) {
+    const v = Number(items[i].value || 0);
+    const bh = (v / max) * (h - pad * 2);
+    const x = pad + i * (barW + gap);
+    const y = (h - pad) - bh;
+    const rect = svgEl('rect');
+    rect.setAttribute('x', String(x));
+    rect.setAttribute('y', String(y));
+    rect.setAttribute('width', String(barW));
+    rect.setAttribute('height', String(bh));
+    rect.setAttribute('rx', '10');
+    // Theme accent
+    let fill = 'rgba(167,139,250,0.35)';
+    let stroke = 'rgba(167,139,250,0.28)';
+    try {
+      const css = getComputedStyle(document.documentElement);
+      const v = String(css.getPropertyValue('--primary') || '').trim();
+      if (v) {
+        // Use the solid color for stroke and a low-alpha for fill via CSSColor with rgba fallback.
+        stroke = v;
+      }
+    } catch (_) {}
+    rect.setAttribute('fill', fill);
+    rect.setAttribute('stroke', stroke);
+    svg.appendChild(rect);
+  }
+
+  container.appendChild(svg);
+}
+
+function updateBadge(mode, countries) {
+  const m = String(mode || 'global').toLowerCase();
+  if (m === 'countries') return countries && countries.length ? 'Countries' : 'Countries';
+  return 'Global';
+}
+
+function renderUpdateEditor(body, initial, { onSaved } = {}) {
+  const state = {
+    id: initial?.id ? Number(initial.id) : null,
+    version: String(initial?.version || ''),
+    enabled: initial?.enabled !== false,
+    title: String(initial?.title || ''),
+    text: String(initial?.text || ''),
+    click_url: initial?.click_url ? String(initial.click_url) : '',
+    label: String(initial?.label || 'Update'),
+    targeting_mode: String(initial?.targeting_mode || 'global'),
+    target_countries: Array.isArray(initial?.target_countries) ? initial.target_countries.slice() : []
+  };
+
+  const wrap = createEl('div', 'grid');
+  const formCard = createEl('div', 'card chart');
+  formCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">${state.id ? 'Edit update' : 'Create update'}</div><div class="cardSub">This controls when users see an update prompt</div></div></div>`;
+
+  const grid = createEl('div', 'formGrid');
+  const field = (label, el, cls) => {
+    const w = createEl('div', `field ${cls || ''}`.trim());
+    const l = createEl('div', 'label');
+    l.textContent = label;
+    w.appendChild(l);
+    w.appendChild(el);
+    return w;
+  };
+
+  const versionIn = document.createElement('input');
+  versionIn.className = 'input';
+  versionIn.placeholder = '1.2.3';
+  versionIn.value = state.version;
+  versionIn.addEventListener('input', () => { state.version = versionIn.value; });
+  grid.appendChild(field('Version', versionIn, 'half'));
+
+  const enabledWrap = createEl('div', 'field half');
+  const enabledLabel = createEl('div', 'label');
+  enabledLabel.textContent = 'Enabled';
+  const toggleRow = createEl('div', 'toggleRow');
+  const toggleText = createEl('div');
+  toggleText.style.color = 'var(--muted)';
+  toggleText.style.fontSize = '13px';
+  toggleText.textContent = state.enabled ? 'On' : 'Off';
+  const toggle = createEl('div', `toggle ${state.enabled ? 'isOn' : ''}`.trim());
+  const knob = createEl('div', 'toggleKnob');
+  toggle.appendChild(knob);
+  toggle.addEventListener('click', () => {
+    state.enabled = !state.enabled;
+    toggle.classList.toggle('isOn', state.enabled);
+    toggleText.textContent = state.enabled ? 'On' : 'Off';
+  });
+  toggleRow.appendChild(toggleText);
+  toggleRow.appendChild(toggle);
+  enabledWrap.appendChild(enabledLabel);
+  enabledWrap.appendChild(toggleRow);
+  grid.appendChild(enabledWrap);
+
+  const titleIn = document.createElement('input');
+  titleIn.className = 'input';
+  titleIn.value = state.title;
+  titleIn.addEventListener('input', () => { state.title = titleIn.value; });
+  grid.appendChild(field('Title', titleIn));
+
+  const textIn = document.createElement('textarea');
+  textIn.className = 'textarea';
+  textIn.value = state.text;
+  textIn.addEventListener('input', () => { state.text = textIn.value; });
+  grid.appendChild(field('Message', textIn));
+
+  const clickIn = document.createElement('input');
+  clickIn.className = 'input';
+  clickIn.placeholder = 'https://... (optional)';
+  clickIn.value = state.click_url;
+  clickIn.addEventListener('input', () => { state.click_url = clickIn.value; });
+  grid.appendChild(field('Link (optional)', clickIn));
+
+  const modeSel = document.createElement('select');
+  modeSel.className = 'select';
+  modeSel.innerHTML = `<option value="global">Global</option><option value="countries">Countries</option>`;
+  modeSel.value = state.targeting_mode;
+  modeSel.addEventListener('change', () => { state.targeting_mode = modeSel.value; });
+  grid.appendChild(field('Targeting', modeSel, 'half'));
+
+  const countriesIn = document.createElement('input');
+  countriesIn.className = 'input';
+  countriesIn.placeholder = 'US, CA';
+  countriesIn.value = state.target_countries.join(', ');
+  countriesIn.addEventListener('input', () => { state.target_countries = parseCountries(countriesIn.value); });
+  grid.appendChild(field('Countries', countriesIn, 'half'));
+
+  formCard.appendChild(grid);
+
+  const actions = createEl('div', 'cardActions');
+  const cancel = createEl('button', 'btn');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.addEventListener('click', () => closeDrawer());
+  actions.appendChild(cancel);
+
+  const save = createEl('button', 'btn btnPrimary');
+  save.type = 'button';
+  save.textContent = 'Save';
+  save.addEventListener('click', async () => {
+    try {
+      const payload = {
+        id: state.id || undefined,
+        version: String(state.version || '').trim(),
+        enabled: Boolean(state.enabled),
+        title: String(state.title || '').trim(),
+        text: String(state.text || '').trim(),
+        click_url: String(state.click_url || '').trim() || null,
+        label: String(state.label || 'Update').trim() || 'Update',
+        targeting_mode: String(state.targeting_mode || 'global'),
+        target_countries: Array.isArray(state.target_countries) ? state.target_countries : []
+      };
+      if (state.id) {
+        await apiJson('/admin/updates', { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiJson('/admin/updates', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      toast('ok', 'Saved', 'Update rule saved.');
+      closeDrawer();
+      onSaved && onSaved();
+    } catch (_) {
+      toast('err', 'Save failed', 'Please check the fields and try again.');
+    }
+  });
+  actions.appendChild(save);
+  formCard.appendChild(actions);
+
+  wrap.appendChild(formCard);
+  body.appendChild(wrap);
+}
+
+async function fetchInsightsDaily(days, eventType, { country, refType, refId } = {}) {
+  const qs = new URLSearchParams();
+  qs.set('granularity', 'daily');
+  qs.set('days', String(days));
+  if (country) qs.set('country', country);
+  if (eventType) qs.set('event_type', eventType);
+  if (refType) qs.set('ref_type', refType);
+  if (refId) qs.set('ref_id', refId);
+  return await apiJson(`/admin/insights?${qs.toString()}`, { method: 'GET' });
+}
+
+function sumByDayTotals(totals, eventType) {
+  const out = new Map();
+  for (const t of (Array.isArray(totals) ? totals : [])) {
+    if (!t || t.event_type !== eventType) continue;
+    const day = String(t.day || '').slice(0, 10);
+    const c = Number(t.count || 0);
+    if (!day) continue;
+    out.set(day, (out.get(day) || 0) + (Number.isFinite(c) ? c : 0));
+  }
+  return out;
+}
+
+function normalizeDateDays(map, days) {
+  // Ensure series includes last N days ending today (UTC date from client).
+  const out = [];
+  const now = new Date();
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(end);
+    d.setUTCDate(d.getUTCDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    out.push({ x: key, y: map.get(key) || 0 });
+  }
+  return out;
+}
+
+function topCountries(rows, limit = 6) {
+  const by = new Map();
+  for (const r of (Array.isArray(rows) ? rows : [])) {
+    const c = String(r.country || '').trim().toUpperCase() || 'ZZ';
+    const v = Number(r.count || 0);
+    by.set(c, (by.get(c) || 0) + (Number.isFinite(v) ? v : 0));
+  }
+  const arr = Array.from(by.entries()).map(([country, value]) => ({ label: country, value }));
+  arr.sort((a, b) => b.value - a.value);
+  return arr.slice(0, limit);
+}
+
+async function renderDashboard(root, rangeDays) {
+  root.innerHTML = '';
+  const grid = createEl('div', 'grid');
+
+  // KPIs (use daily totals, compare today vs yesterday)
+  const [opens30, adShown30, adClick30, updateShown30] = await Promise.all([
+    fetchInsightsDaily(rangeDays, 'app_open'),
+    fetchInsightsDaily(rangeDays, 'ad_shown'),
+    fetchInsightsDaily(rangeDays, 'ad_clicked'),
+    fetchInsightsDaily(rangeDays, 'update_shown')
+  ]);
+
+  const opensMap = sumByDayTotals(opens30.totals, 'app_open');
+  const adShownMap = sumByDayTotals(adShown30.totals, 'ad_shown');
+  const adClickMap = sumByDayTotals(adClick30.totals, 'ad_clicked');
+  const updShownMap = sumByDayTotals(updateShown30.totals, 'update_shown');
+
+  const seriesOpens = normalizeDateDays(opensMap, rangeDays);
+  const seriesAdShown = normalizeDateDays(adShownMap, rangeDays);
+  const seriesAdClick = normalizeDateDays(adClickMap, rangeDays);
+  const seriesUpdShown = normalizeDateDays(updShownMap, rangeDays);
+
+  const todayIdx = seriesOpens.length - 1;
+  const todayOpens = seriesOpens[todayIdx]?.y || 0;
+  const ydayOpens = seriesOpens[todayIdx - 1]?.y || 0;
+  const todayAdShown = seriesAdShown[todayIdx]?.y || 0;
+  const ydayAdShown = seriesAdShown[todayIdx - 1]?.y || 0;
+  const todayAdClick = seriesAdClick[todayIdx]?.y || 0;
+  const ydayAdClick = seriesAdClick[todayIdx - 1]?.y || 0;
+  const todayUpdShown = seriesUpdShown[todayIdx]?.y || 0;
+  const ydayUpdShown = seriesUpdShown[todayIdx - 1]?.y || 0;
+
+  // "Active users today": we do not collect unique users; show an estimated metric derived from opens.
+  const activeUsersEst = todayOpens;
+  const ydayActiveUsersEst = ydayOpens;
+
+  grid.appendChild(kpiCard('Active users today', fmtNumber(activeUsersEst), trendFrom(activeUsersEst, ydayActiveUsersEst)));
+  grid.appendChild(kpiCard('App opens today', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
+  grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
+  grid.appendChild(kpiCard('Ad clicks', fmtNumber(todayAdClick), trendFrom(todayAdClick, ydayAdClick)));
+  grid.appendChild(kpiCard('Update prompts shown', fmtNumber(todayUpdShown), trendFrom(todayUpdShown, ydayUpdShown)));
+
+  // Charts
+  const opensCard = createEl('div', 'card chart');
+  opensCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">App opens</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
+  const opensCanvas = createEl('div', 'chartCanvas tall');
+  opensCard.appendChild(opensCanvas);
+  grid.appendChild(opensCard);
+
+  const countriesCard = createEl('div', 'card chart half');
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Activity distribution</div></div></div>`;
+  const countriesCanvas = createEl('div', 'chartCanvas');
+  countriesCard.appendChild(countriesCanvas);
+  grid.appendChild(countriesCard);
+
+  const adsCard = createEl('div', 'card chart half');
+  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ads</div><div class="cardSub">Impressions vs clicks</div></div></div>`;
+  const adsCanvas = createEl('div', 'chartCanvas');
+  adsCard.appendChild(adsCanvas);
+  grid.appendChild(adsCard);
+
+  root.appendChild(grid);
+
+  // Render charts after layout
+  requestAnimationFrame(() => {
+    renderLineChart(opensCanvas, seriesOpens);
+    const top = topCountries(opens30.rows, 6);
+    renderBarChart(countriesCanvas, top);
+    renderBarChart(adsCanvas, [
+      { label: 'Impressions', value: seriesAdShown.reduce((a, p) => a + p.y, 0) },
+      { label: 'Clicks', value: seriesAdClick.reduce((a, p) => a + p.y, 0) }
+    ]);
+  });
+}
+
+function formatUrlPretty(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    const host = u.host;
+    const path = (u.pathname || '/').replace(/\/+$/, '') || '/';
+    return `${host}${path}${u.search ? u.search : ''}`;
+  } catch (_) {
+    return s;
+  }
+}
+
+function openDrawer(title, render) {
+  $('drawerTitle').textContent = title;
+  const body = $('drawerBody');
+  body.innerHTML = '';
+  render(body);
+  $('overlay').hidden = false;
+}
+
+function closeDrawer() {
+  $('overlay').hidden = true;
+}
+
+function adTargetingBadge(ad) {
+  const mode = String(ad?.targeting_mode || 'global').toLowerCase();
+  if (mode === 'countries') return { text: 'Countries', cls: '' };
+  return { text: 'Global', cls: '' };
+}
+
+function adPreviewCard(ad, { onEdit, onDeactivate } = {}) {
+  const c = createEl('div', 'card');
+  const head = createEl('div', 'cardHeader');
+  const left = createEl('div');
+  const tt = createEl('div', 'cardTitle');
+  tt.textContent = 'Active ad';
+  const ss = createEl('div', 'cardSub');
+  ss.textContent = 'This is what appears in the app';
+  left.appendChild(tt);
+  left.appendChild(ss);
+  head.appendChild(left);
+
+  const badge = createEl('div', 'badge');
+  const b = adTargetingBadge(ad);
+  badge.textContent = b.text;
+  head.appendChild(badge);
+  c.appendChild(head);
+
+  const title = createEl('div', 'previewTitle');
+  title.textContent = String(ad?.title || 'No active ad');
+  c.appendChild(title);
+
+  const text = createEl('div', 'previewText');
+  text.textContent = String(ad?.text || 'Create an ad to show it to users.');
+  c.appendChild(text);
+
+  if (ad?.image_url) {
+    const imgWrap = createEl('div', 'previewImage');
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = String(ad.image_url);
+    imgWrap.appendChild(img);
+    c.appendChild(imgWrap);
+  }
+
+  if (ad?.click_url) {
+    const url = createEl('div', 'previewUrl');
+    url.textContent = formatUrlPretty(ad.click_url);
+    c.appendChild(url);
+  }
+
+  const actions = createEl('div', 'cardActions');
+  const edit = createEl('button', 'btn');
+  edit.type = 'button';
+  edit.textContent = '✏️ Edit Ad Details';
+  edit.title = 'Change the ad content, image, or targeting';
+  edit.addEventListener('click', () => onEdit && onEdit());
+  actions.appendChild(edit);
+
+  const deact = createEl('button', 'btn btnDanger');
+  deact.type = 'button';
+  deact.textContent = '🔴 Turn Off Ad';
+  deact.title = 'Stop showing this ad to users';
+  deact.disabled = !ad;
+  deact.addEventListener('click', () => onDeactivate && onDeactivate());
+  actions.appendChild(deact);
+  
+  // Add helper text
+  if (ad) {
+    const helper = createEl('div');
+    helper.style.cssText = 'font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.4;';
+    helper.textContent = '💡 This ad is currently shown to users in the app. Click "Turn Off Ad" to stop showing it.';
+    c.appendChild(helper);
+  }
+  c.appendChild(actions);
+
+  return c;
+}
+
+// Country database with names
+const COUNTRIES = [
+  {code:'AF',name:'Afghanistan'},{code:'AL',name:'Albania'},{code:'DZ',name:'Algeria'},{code:'AR',name:'Argentina'},{code:'AU',name:'Australia'},
+  {code:'AT',name:'Austria'},{code:'BH',name:'Bahrain'},{code:'BD',name:'Bangladesh'},{code:'BY',name:'Belarus'},{code:'BE',name:'Belgium'},
+  {code:'BR',name:'Brazil'},{code:'BG',name:'Bulgaria'},{code:'CA',name:'Canada'},{code:'CL',name:'Chile'},{code:'CN',name:'China'},
+  {code:'CO',name:'Colombia'},{code:'CR',name:'Costa Rica'},{code:'HR',name:'Croatia'},{code:'CU',name:'Cuba'},{code:'CZ',name:'Czech Republic'},
+  {code:'DK',name:'Denmark'},{code:'EG',name:'Egypt'},{code:'EE',name:'Estonia'},{code:'FI',name:'Finland'},{code:'FR',name:'France'},
+  {code:'DE',name:'Germany'},{code:'GR',name:'Greece'},{code:'HK',name:'Hong Kong'},{code:'HU',name:'Hungary'},{code:'IS',name:'Iceland'},
+  {code:'IN',name:'India'},{code:'ID',name:'Indonesia'},{code:'IR',name:'Iran'},{code:'IQ',name:'Iraq'},{code:'IE',name:'Ireland'},
+  {code:'IL',name:'Israel'},{code:'IT',name:'Italy'},{code:'JP',name:'Japan'},{code:'JO',name:'Jordan'},{code:'KZ',name:'Kazakhstan'},
+  {code:'KE',name:'Kenya'},{code:'KW',name:'Kuwait'},{code:'LV',name:'Latvia'},{code:'LB',name:'Lebanon'},{code:'LY',name:'Libya'},
+  {code:'LT',name:'Lithuania'},{code:'MY',name:'Malaysia'},{code:'MX',name:'Mexico'},{code:'MA',name:'Morocco'},{code:'NL',name:'Netherlands'},
+  {code:'NZ',name:'New Zealand'},{code:'NG',name:'Nigeria'},{code:'NO',name:'Norway'},{code:'OM',name:'Oman'},{code:'PK',name:'Pakistan'},
+  {code:'PS',name:'Palestine'},{code:'PE',name:'Peru'},{code:'PH',name:'Philippines'},{code:'PL',name:'Poland'},{code:'PT',name:'Portugal'},
+  {code:'QA',name:'Qatar'},{code:'RO',name:'Romania'},{code:'RU',name:'Russia'},{code:'SA',name:'Saudi Arabia'},{code:'RS',name:'Serbia'},
+  {code:'SG',name:'Singapore'},{code:'SK',name:'Slovakia'},{code:'SI',name:'Slovenia'},{code:'ZA',name:'South Africa'},{code:'KR',name:'South Korea'},
+  {code:'ES',name:'Spain'},{code:'SE',name:'Sweden'},{code:'CH',name:'Switzerland'},{code:'SY',name:'Syria'},{code:'TW',name:'Taiwan'},
+  {code:'TH',name:'Thailand'},{code:'TR',name:'Turkey'},{code:'UA',name:'Ukraine'},{code:'AE',name:'UAE'},{code:'GB',name:'United Kingdom'},
+  {code:'US',name:'United States'},{code:'VE',name:'Venezuela'},{code:'VN',name:'Vietnam'},{code:'YE',name:'Yemen'}
+];
+
+function renderAdEditor(body, initial, onSaved) {
+  const state = {
+    id: String(initial?.id || ''),
+    title: String(initial?.title || ''),
+    text: String(initial?.text || ''),
+    image_url: initial?.image_url ? String(initial.image_url) : '',
+    click_url: String(initial?.click_url || ''),
+    label: String(initial?.label || 'Promotion'),
+    targeting_mode: String(initial?.targeting_mode || 'global'),
+    target_countries: Array.isArray(initial?.target_countries) ? initial.target_countries.slice() : []
+  };
+
+  const layout = createEl('div');
+  const form = createEl('div');
+  form.style.maxWidth = '720px';
+  form.style.margin = '0 auto';
+
+  // Simple field helper
+  function field(label, input, hint) {
+    const wrap = createEl('div');
+    wrap.style.marginBottom = '24px';
+    const lbl = createEl('label');
+    lbl.style.cssText = 'display:block; font-weight:600; margin-bottom:8px; font-size:14px;';
+    lbl.textContent = label;
+    wrap.appendChild(lbl);
+    wrap.appendChild(input);
+    if (hint) {
+      const h = createEl('div');
+      h.style.cssText = 'margin-top:6px; font-size:13px; color:var(--muted);';
+      h.textContent = hint;
+      wrap.appendChild(h);
+    }
+    return wrap;
+  }
+
+  // Title
+  const titleIn = createEl('input', 'input');
+  titleIn.value = state.title;
+  titleIn.placeholder = 'e.g., Special Offer!';
+  titleIn.required = true;
+  titleIn.addEventListener('input', () => state.title = titleIn.value);
+  form.appendChild(field('What should the ad say?', titleIn, 'A short, attention-grabbing title'));
+
+  // Description
+  const textIn = createEl('textarea', 'textarea');
+  textIn.value = state.text;
+  textIn.placeholder = 'Tell users about your offer...';
+  textIn.required = true;
+  textIn.addEventListener('input', () => state.text = textIn.value);
+  form.appendChild(field('More details', textIn, 'Explain what makes this special'));
+
+  // Link URL
+  const clickIn = createEl('input', 'input');
+  clickIn.value = state.click_url;
+  clickIn.placeholder = 'https://yourdomain.com/offer';
+  clickIn.type = 'url';
+  clickIn.required = true;
+  clickIn.pattern = 'https?://.*';
+  clickIn.addEventListener('input', () => state.click_url = clickIn.value);
+  form.appendChild(field('Where should it take users?', clickIn, 'Must start with http:// or https://'));
+
+  // Image upload
+  const imageWrap = createEl('div');
+  imageWrap.style.marginBottom = '24px';
+  const imageLbl = createEl('label');
+  imageLbl.style.cssText = 'display:block; font-weight:600; margin-bottom:8px; font-size:14px;';
+  imageLbl.textContent = 'Add an image?';
+  imageWrap.appendChild(imageLbl);
+  
+  const imagePreview = createEl('div');
+  imagePreview.style.cssText = 'width:100%; height:160px; border:2px dashed var(--stroke); border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--panel2); cursor:pointer; margin-bottom:12px; overflow:hidden;';
+  
+  if (state.image_url) {
+    const img = createEl('img');
+    img.src = state.image_url;
+    img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain;';
+    imagePreview.appendChild(img);
+  } else {
+    const placeholder = createEl('div');
+    placeholder.style.cssText = 'color:var(--muted); font-size:14px;';
+    placeholder.textContent = '📷 Click to upload image';
+    imagePreview.appendChild(placeholder);
+  }
+  
+  const fileInput = createEl('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/jpeg,image/jpg,image/png,image/gif';
+  fileInput.style.display = 'none';
+  
+  imagePreview.addEventListener('click', () => fileInput.click());
+  
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast('err', 'File too large', 'Please use an image smaller than 5MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const rawImageUrl = e.target.result;
+      
+      // Open image crop editor
+      ImageCropEditor(rawImageUrl, (croppedImageUrl) => {
+        // Save cropped image
+        state.image_url = croppedImageUrl;
+        imagePreview.innerHTML = '';
+        const img = createEl('img');
+        img.src = state.image_url;
+        img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain;';
+        imagePreview.appendChild(img);
+        updatePreview(); // Update live preview when image changes
+      }, () => {
+        // Cancelled - clear file input
+        fileInput.value = '';
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+  
+  imageWrap.appendChild(imagePreview);
+  imageWrap.appendChild(fileInput);
+  
+  if (state.image_url) {
+    const removeBtn = createEl('button', 'btn');
+    removeBtn.type = 'button';
+    removeBtn.textContent = '✕ Remove image';
+    removeBtn.addEventListener('click', () => {
+      state.image_url = '';
+      imagePreview.innerHTML = '<div style="color:var(--muted); font-size:14px;">📷 Click to upload image</div>';
+      fileInput.value = '';
+    });
+    imageWrap.appendChild(removeBtn);
+  }
+  
+  const hint = createEl('div');
+  hint.style.cssText = 'margin-top:6px; font-size:13px; color:var(--muted);';
+  hint.textContent = 'Optional: Upload jpg, png, or gif (max 5MB)';
+  imageWrap.appendChild(hint);
+  form.appendChild(imageWrap);
+
+  // Targeting
+  const modeWrap = createEl('div');
+  modeWrap.style.marginBottom = '24px';
+  const modeLbl = createEl('label');
+  modeLbl.style.cssText = 'display:block; font-weight:600; margin-bottom:12px; font-size:14px;';
+  modeLbl.textContent = 'Who should see this ad?';
+  modeWrap.appendChild(modeLbl);
+
+  const globalBtn = createEl('button', 'btn');
+  globalBtn.type = 'button';
+  globalBtn.textContent = '🌍 Everyone worldwide';
+  globalBtn.style.marginRight = '12px';
+  if (state.targeting_mode === 'global') globalBtn.classList.add('btnPrimary');
+  globalBtn.addEventListener('click', () => {
+    state.targeting_mode = 'global';
+    globalBtn.classList.add('btnPrimary');
+    countriesBtn.classList.remove('btnPrimary');
+    countryPicker.style.display = 'none';
+  });
+
+  const countriesBtn = createEl('button', 'btn');
+  countriesBtn.type = 'button';
+  countriesBtn.textContent = '🎯 Specific countries';
+  if (state.targeting_mode === 'countries') countriesBtn.classList.add('btnPrimary');
+  countriesBtn.addEventListener('click', () => {
+    state.targeting_mode = 'countries';
+    countriesBtn.classList.add('btnPrimary');
+    globalBtn.classList.remove('btnPrimary');
+    countryPicker.style.display = 'block';
+  });
+
+  modeWrap.appendChild(globalBtn);
+  modeWrap.appendChild(countriesBtn);
+  form.appendChild(modeWrap);
+
+  // Country picker with search
+  const countryPicker = createEl('div');
+  countryPicker.style.cssText = 'margin-bottom:24px; padding:16px; border:1px solid var(--stroke); border-radius:12px; background:var(--panel2);';
+  countryPicker.style.display = state.targeting_mode === 'countries' ? 'block' : 'none';
+
+  const searchInput = createEl('input', 'input');
+  searchInput.placeholder = 'Search countries (e.g., France, United...)';
+  searchInput.style.marginBottom = '12px';
+
+  const selectedWrap = createEl('div');
+  selectedWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; min-height:32px;';
+  
+  const suggestionsWrap = createEl('div');
+  suggestionsWrap.style.cssText = 'max-height:200px; overflow:auto;';
+
+  function renderSelected() {
+    selectedWrap.innerHTML = '';
+    if (state.target_countries.length === 0) {
+      const empty = createEl('div');
+      empty.style.cssText = 'color:var(--muted); font-size:13px; font-style:italic;';
+      empty.textContent = 'No countries selected yet';
+      selectedWrap.appendChild(empty);
+      return;
+    }
+    for (const code of state.target_countries) {
+      const country = COUNTRIES.find(c => c.code === code);
+      const tag = createEl('div');
+      tag.style.cssText = 'display:inline-flex; align-items:center; gap:8px; padding:6px 12px; background:var(--primary); color:#1a1d24; border-radius:999px; font-size:13px; font-weight:600;';
+      tag.innerHTML = `<span>${country ? country.name : code}</span><button type="button" style="background:none; border:none; color:#1a1d24; cursor:pointer; font-size:16px; line-height:1;">×</button>`;
+      tag.querySelector('button').addEventListener('click', () => {
+        state.target_countries = state.target_countries.filter(c => c !== code);
+        renderSelected();
+        renderSuggestions('');
+      });
+      selectedWrap.appendChild(tag);
+    }
+  }
+
+  function renderSuggestions(query) {
+    suggestionsWrap.innerHTML = '';
+    const q = String(query || '').toLowerCase();
+    const matches = COUNTRIES.filter(c => 
+      !state.target_countries.includes(c.code) &&
+      (c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q))
+    ).slice(0, 10);
+
+    if (matches.length === 0 && q) {
+      const empty = createEl('div');
+      empty.style.cssText = 'color:var(--muted); font-size:13px; padding:12px; text-align:center;';
+      empty.textContent = 'No countries found';
+      suggestionsWrap.appendChild(empty);
+      return;
+    }
+
+    for (const c of matches) {
+      const item = createEl('button');
+      item.type = 'button';
+      item.style.cssText = 'display:flex; justify-content:space-between; width:100%; padding:10px 12px; border:none; background:none; color:var(--text); cursor:pointer; border-radius:8px; font-size:14px; text-align:left;';
+      item.innerHTML = `<span>${c.name}</span><span style="color:var(--muted); font-size:12px;">${c.code}</span>`;
+      item.addEventListener('mouseenter', () => item.style.background = 'var(--panel)');
+      item.addEventListener('mouseleave', () => item.style.background = 'none');
+      item.addEventListener('click', () => {
+        if (!state.target_countries.includes(c.code)) {
+          state.target_countries.push(c.code);
+          renderSelected();
+          renderSuggestions(searchInput.value);
+          searchInput.value = '';
+        }
+      });
+      suggestionsWrap.appendChild(item);
+    }
+  }
+
+  searchInput.addEventListener('input', () => renderSuggestions(searchInput.value));
+  
+  renderSelected();
+  renderSuggestions('');
+
+  countryPicker.appendChild(selectedWrap);
+  countryPicker.appendChild(searchInput);
+  countryPicker.appendChild(suggestionsWrap);
+  form.appendChild(countryPicker);
+
+  // === LIVE PREVIEW ===
+  const previewSection = createEl('div');
+  previewSection.style.cssText = 'margin:32px 0; padding:24px; border:2px solid var(--primary); border-radius:12px; background:var(--panel2);';
+  
+  const previewTitle = createEl('div');
+  previewTitle.style.cssText = 'font-size:14px; font-weight:600; margin-bottom:16px; color:var(--primary);';
+  previewTitle.textContent = '👁️ Live Preview';
+  previewSection.appendChild(previewTitle);
+  
+  const previewCard = createEl('div');
+  previewCard.style.cssText = 'padding:20px; background:var(--panel); border-radius:10px;';
+  
+  function updatePreview() {
+    previewCard.innerHTML = '';
+    
+    // Horizontal layout: image left, text right (Telegram style)
+    const layout = createEl('div');
+    layout.style.cssText = 'display:flex; gap:16px; align-items:flex-start;';
+    
+    // Image on the left (fixed width)
+    if (state.image_url) {
+      const imgWrap = createEl('div');
+      imgWrap.style.cssText = 'width:100px; height:100px; flex-shrink:0; border-radius:8px; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden;';
+      const img = createEl('img');
+      img.src = state.image_url;
+      img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain;';
+      imgWrap.appendChild(img);
+      layout.appendChild(imgWrap);
+    } else {
+      // Placeholder when no image
+      const placeholder = createEl('div');
+      placeholder.style.cssText = 'width:100px; height:100px; flex-shrink:0; border-radius:8px; background:var(--panel2); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px;';
+      placeholder.textContent = '📷';
+      layout.appendChild(placeholder);
+    }
+    
+    // Text content on the right
+    const textWrap = createEl('div');
+    textWrap.style.flex = '1';
+    
+    const t = createEl('div');
+    t.style.cssText = 'font-size:16px; font-weight:700;';
+    t.textContent = state.title || 'Your title here...';
+    textWrap.appendChild(t);
+    
+    const txt = createEl('div');
+    txt.style.cssText = 'color:var(--muted); font-size:13px; margin-top:6px; line-height:1.4;';
+    txt.textContent = state.text || 'Your description here...';
+    textWrap.appendChild(txt);
+    
+    if (state.click_url) {
+      const link = createEl('div');
+      link.style.cssText = 'color:var(--muted2); font-size:11px; margin-top:8px; word-break:break-all;';
+      link.textContent = `🔗 ${state.click_url}`;
+      textWrap.appendChild(link);
+    }
+    
+    layout.appendChild(textWrap);
+    previewCard.appendChild(layout);
+  }
+  
+  updatePreview();
+  
+  // Update preview on any change
+  titleIn.addEventListener('input', updatePreview);
+  textIn.addEventListener('input', updatePreview);
+  clickIn.addEventListener('input', updatePreview);
+  
+  previewSection.appendChild(previewCard);
+  form.appendChild(previewSection);
+
+  // Actions
+  const actions = createEl('div');
+  actions.style.cssText = 'display:flex; gap:12px; margin-top:24px;';
+  
+  const cancel = createEl('button', 'btn');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.addEventListener('click', () => closeDrawer());
+  actions.appendChild(cancel);
+  
+  // Add delete button for existing ads (only when editing)
+  if (initial && initial.id) {
+    const deleteBtn = createEl('button', 'btn btnDanger');
+    deleteBtn.type = 'button';
+    deleteBtn.textContent = '🗑️ Delete';
+    deleteBtn.addEventListener('click', async () => {
+      if (!confirm(`Delete "${initial.title}"? This cannot be undone.`)) return;
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = '⏳ Deleting...';
+      try {
+        await apiJson(`/admin/ad?id=${encodeURIComponent(initial.id)}`, { method: 'DELETE' });
+        toast('ok', 'Deleted', 'Ad removed');
+        closeDrawer();
+        if (onSaved) onSaved();
+      } catch (_) {
+        toast('err', 'Delete failed', 'Try again');
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = '🗑️ Delete';
+      }
+    });
+    actions.appendChild(deleteBtn);
+  }
+
+  const save = createEl('button', 'btn btnPrimary');
+  save.type = 'button';
+  save.textContent = '💾 Save Ad';
+  save.style.flex = '1';
+  save.addEventListener('click', async () => {
+    // #region agent log
+    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:983',message:'Save button clicked',data:{hasTitle:!!state.title,hasText:!!state.text,hasUrl:!!state.click_url},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+    // Explicit validation with clear messages (use toast so it feels native, not annoying).
+    const title = String(state.title || '').trim();
+    const text = String(state.text || '').trim();
+    const url = String(state.click_url || '').trim();
+    if (!title) { toast('err', 'Missing title', 'Please enter a title for the ad.'); return; }
+    if (!text) { toast('err', 'Missing description', 'Please enter a short description.'); return; }
+    if (!url) { toast('err', 'Missing link', 'Please enter a link (must start with http:// or https://).'); return; }
+    if (!/^https?:\/\//i.test(url)) { toast('err', 'Invalid link', 'Link must start with http:// or https://'); return; }
+    
+    // Show loading state
+    save.disabled = true;
+    save.textContent = '⏳ Saving...';
+    save.style.opacity = '0.6';
+    
+    try {
+      const payload = {
+        id: String(state.id || '').trim() || `ad_${Date.now()}`,
+        title: String(state.title || '').trim(),
+        text: String(state.text || '').trim(),
+        click_url: String(state.click_url || '').trim(),
+        image_url: String(state.image_url || '').trim() || null,
+        label: String(state.label || 'Promotion').trim() || 'Promotion',
+        targeting_mode: String(state.targeting_mode || 'global'),
+        target_countries: state.target_countries,
+        active: false  // Don't activate on save
+      };
+      // #region agent log
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1069',message:'Calling API with payload',data:{click_url:payload.click_url,click_url_length:payload.click_url.length,starts_with_http:payload.click_url.startsWith('http'),title:payload.title,hasImage:!!payload.image_url},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
+      await apiJson('/admin/ad', { method: 'PUT', body: JSON.stringify(payload) });
+      // #region agent log
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1012',message:'API success',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
+      toast('ok', 'Saved!', 'Click "Activate" to show it to users');
+      closeDrawer();
+      onSaved && onSaved();
+    } catch (e) {
+      // #region agent log
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1082',message:'Caught error',data:{errorMessage:e.message,errorStatus:e.status,messageType:typeof e.message,checkResult:e.message==='invalid_click_url'},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
+      // #endregion
+      if (e.message === 'invalid_click_url') {
+        // #region agent log
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1086',message:'Invalid URL branch',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
+        // #endregion
+        toast('err', 'Invalid URL', 'Link must start with http:// or https://');
+      } else {
+        // #region agent log
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1091',message:'Generic error branch',data:{message:e.message},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
+        // #endregion
+        toast('err', 'Failed to save', e.message || 'Try again');
+      }
+    } finally {
+      // Reset button state
+      save.disabled = false;
+      save.textContent = '💾 Save Ad';
+      save.style.opacity = '1';
+    }
+  });
+  actions.appendChild(save);
+  form.appendChild(actions);
+
+  body.appendChild(form);
+}
+
+async function renderAds(root) {
+  // Fetch data
+  const data = await apiJson('/admin/ad', { method: 'GET' });
+  const active = data.active_ad || null;
+  const allAds = Array.isArray(data.ads) ? data.ads.filter(a => !a.active) : [];
+  
+  root.innerHTML = '';
+
+  // === ACTIVE AD SECTION ===
+  const activeSection = createEl('div');
+  activeSection.style.marginBottom = '24px';
+  
+  const activeHeader = createEl('div');
+  activeHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;';
+  const activeTitle = createEl('div');
+  activeTitle.style.cssText = 'font-size:18px; font-weight:700;';
+  activeTitle.textContent = '📢 Active Ad';
+  activeHeader.appendChild(activeTitle);
+  
+  const createBtn = createEl('button', 'btn btnPrimary');
+  createBtn.textContent = '➕ Create New Ad';
+  createBtn.addEventListener('click', () => openDrawer('Create new ad', (body) => renderAdEditor(body, null, () => renderRoute('ads'))));
+  activeHeader.appendChild(createBtn);
+  activeSection.appendChild(activeHeader);
+
+  if (active) {
+    // Show visual preview card (Telegram style: horizontal layout)
+    const previewCard = createEl('div', 'card');
+    previewCard.style.cssText = 'padding:24px; background:var(--panel); border:2px solid var(--primary);';
+    
+    const targetBadge = createEl('div', 'badge badgePrimary');
+    targetBadge.textContent = adTargetingBadge(active).text;
+    previewCard.appendChild(targetBadge);
+    
+    // Horizontal layout container
+    const layout = createEl('div');
+    layout.style.cssText = 'display:flex; gap:20px; align-items:flex-start; margin-top:16px;';
+    
+    // Image on the left
+    if (active.image_url) {
+      const imgWrap = createEl('div');
+      imgWrap.style.cssText = 'width:120px; height:120px; flex-shrink:0; border-radius:12px; overflow:hidden; background:var(--panel2); display:flex; align-items:center; justify-content:center;';
+      const img = createEl('img');
+      img.src = active.image_url;
+      img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain;';
+      imgWrap.appendChild(img);
+      layout.appendChild(imgWrap);
+    } else {
+      // Placeholder if no image
+      const placeholder = createEl('div');
+      placeholder.style.cssText = 'width:120px; height:120px; flex-shrink:0; border-radius:12px; background:var(--panel2); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:32px;';
+      placeholder.textContent = '📷';
+      layout.appendChild(placeholder);
+    }
+    
+    // Text content on the right
+    const textWrap = createEl('div');
+    textWrap.style.flex = '1';
+    
+    const title = createEl('div');
+    title.style.cssText = 'font-size:20px; font-weight:700;';
+    title.textContent = active.title;
+    textWrap.appendChild(title);
+    
+    const text = createEl('div');
+    text.style.cssText = 'color:var(--muted); margin-top:8px; line-height:1.5; font-size:14px;';
+    text.textContent = active.text;
+    textWrap.appendChild(text);
+    
+    const url = createEl('div');
+    url.style.cssText = 'color:var(--muted2); font-size:12px; margin-top:12px; word-break:break-all;';
+    url.textContent = `🔗 ${active.click_url}`;
+    textWrap.appendChild(url);
+    
+    layout.appendChild(textWrap);
+    previewCard.appendChild(layout);
+    
+    const actions = createEl('div');
+    actions.style.cssText = 'display:flex; gap:12px; margin-top:20px; padding-top:20px; border-top:1px solid var(--stroke);';
+    
+    const editBtn = createEl('button', 'btn');
+    editBtn.textContent = '✏️ Edit';
+    editBtn.addEventListener('click', () => openDrawer('Edit active ad', (body) => renderAdEditor(body, active, () => renderRoute('ads'))));
+    actions.appendChild(editBtn);
+    
+    const turnOffBtn = createEl('button', 'btn btnDanger');
+    turnOffBtn.textContent = '🔴 Turn Off';
+    turnOffBtn.title = 'Stop showing this ad to users';
+    turnOffBtn.addEventListener('click', async () => {
+      if (!confirm('Turn off this ad? Users will stop seeing it.')) return;
+      try {
+        await apiJson('/admin/ad', { method: 'DELETE' });
+        toast('ok', 'Ad turned off', 'No ad is currently active');
+        await renderRoute('ads');
+      } catch (_) {
+        toast('err', 'Failed', 'Please try again');
+      }
+    });
+    actions.appendChild(turnOffBtn);
+    
+    previewCard.appendChild(actions);
+    activeSection.appendChild(previewCard);
+  } else {
+    // No active ad
+    const emptyCard = createEl('div', 'card');
+    emptyCard.style.cssText = 'padding:40px; text-align:center; border:2px dashed var(--stroke);';
+    const emptyText = createEl('div');
+    emptyText.style.cssText = 'color:var(--muted); font-size:15px;';
+    emptyText.textContent = 'No ad is currently active';
+    emptyCard.appendChild(emptyText);
+    const emptyHint = createEl('div');
+    emptyHint.style.cssText = 'color:var(--muted2); font-size:13px; margin-top:8px;';
+    emptyHint.textContent = 'Click "Create New Ad" above to get started';
+    emptyCard.appendChild(emptyHint);
+    activeSection.appendChild(emptyCard);
+  }
+  
+  root.appendChild(activeSection);
+
+  // === OLD ADS SECTION ===
+  if (allAds.length > 0) {
+    const oldSection = createEl('div');
+    oldSection.style.marginTop = '32px';
+    
+    const oldHeader = createEl('div');
+    oldHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;';
+    const oldTitle = createEl('div');
+    oldTitle.style.cssText = 'font-size:18px; font-weight:700;';
+    oldTitle.textContent = `📦 Saved Ads (${allAds.length})`;
+    oldHeader.appendChild(oldTitle);
+    
+    const deleteAllBtn = createEl('button', 'btn btnDanger');
+    deleteAllBtn.textContent = '🗑️ Delete All';
+    deleteAllBtn.addEventListener('click', async () => {
+      if (!confirm(`Delete all ${allAds.length} saved ads? This cannot be undone.`)) return;
+      // #region agent log
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1229',message:'Delete All clicked',data:{totalAds:allAds.length,adIds:allAds.map(a=>a.id)},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
+      try {
+        for (const ad of allAds) {
+          // #region agent log
+          fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1232',message:'Deleting individual ad',data:{adId:ad.id,title:ad.title,hasImageUrl:!!ad.image_url,imageUrlLength:ad.image_url?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
+          // #endregion
+          await apiJson(`/admin/ad?id=${encodeURIComponent(ad.id)}`, { method: 'DELETE' });
+          // #region agent log
+          fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1234',message:'Ad deleted successfully',data:{adId:ad.id},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
+          // #endregion
+        }
+        toast('ok', 'All ads deleted', `${allAds.length} ads removed`);
+        await renderRoute('ads');
+      } catch (err) {
+        // #region agent log
+        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1237',message:'Delete failed with error',data:{error:err.message,errorStack:err.stack},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
+        toast('err', 'Delete failed', 'Some ads could not be deleted');
+      }
+    });
+    oldHeader.appendChild(deleteAllBtn);
+    oldSection.appendChild(oldHeader);
+    
+    // Filter input
+    const filterWrap = createEl('div');
+    filterWrap.style.marginBottom = '16px';
+    const filterInput = createEl('input', 'input');
+    filterInput.placeholder = '🔍 Search ads by title...';
+    filterWrap.appendChild(filterInput);
+    oldSection.appendChild(filterWrap);
+    
+    const listWrap = createEl('div');
+    listWrap.style.cssText = 'display:grid; gap:16px;';
+    
+    function renderOldAds(filter) {
+      listWrap.innerHTML = '';
+      const query = String(filter || '').toLowerCase();
+      const filtered = allAds.filter(a => !query || String(a.title || '').toLowerCase().includes(query));
+      
+      if (filtered.length === 0) {
+        const empty = createEl('div');
+        empty.style.cssText = 'color:var(--muted); padding:20px; text-align:center;';
+        empty.textContent = query ? 'No ads match your search' : 'No saved ads';
+        listWrap.appendChild(empty);
+        return;
+      }
+      
+      for (const ad of filtered) {
+        const card = createEl('div', 'card');
+        card.style.cssText = 'padding:20px;';
+        
+        // Badge at top
+        const badge = createEl('div', 'badge badgeMuted');
+        badge.textContent = adTargetingBadge(ad).text;
+        card.appendChild(badge);
+        
+        // Horizontal layout: image left, text right
+        const layout = createEl('div');
+        layout.style.cssText = 'display:flex; gap:16px; align-items:flex-start; margin-top:12px;';
+        
+        // Image on the left
+        if (ad.image_url) {
+          const imgWrap = createEl('div');
+          imgWrap.style.cssText = 'width:80px; height:80px; flex-shrink:0; border-radius:8px; overflow:hidden; background:var(--panel2); display:flex; align-items:center; justify-content:center;';
+          const img = createEl('img');
+          img.src = ad.image_url;
+          img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain;';
+          imgWrap.appendChild(img);
+          layout.appendChild(imgWrap);
+        } else {
+          // Placeholder if no image
+          const placeholder = createEl('div');
+          placeholder.style.cssText = 'width:80px; height:80px; flex-shrink:0; border-radius:8px; background:var(--panel2); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:24px;';
+          placeholder.textContent = '📷';
+          layout.appendChild(placeholder);
+        }
+        
+        // Text content on the right
+        const textWrap = createEl('div');
+        textWrap.style.flex = '1';
+        
+        const title = createEl('div');
+        title.style.cssText = 'font-size:16px; font-weight:600;';
+        title.textContent = ad.title;
+        textWrap.appendChild(title);
+        
+        const text = createEl('div');
+        text.style.cssText = 'color:var(--muted); font-size:14px; margin-top:6px; line-height:1.4;';
+        text.textContent = ad.text;
+        textWrap.appendChild(text);
+        
+        layout.appendChild(textWrap);
+        card.appendChild(layout);
+        
+        // Actions
+        const actions = createEl('div');
+        actions.style.cssText = 'display:flex; flex-direction:column; gap:8px; min-width:160px;';
+        
+        const activateBtn = createEl('button', 'btn btnPrimary');
+        activateBtn.textContent = '✅ Activate';
+        activateBtn.title = 'Make this the active ad';
+        activateBtn.addEventListener('click', async () => {
+          try {
+            await apiJson('/admin/ad', { method: 'PUT', body: JSON.stringify({...ad, active: true}) });
+            toast('ok', 'Ad activated!', 'Users will now see this ad');
+            await renderRoute('ads');
+          } catch (_) {
+            toast('err', 'Failed', 'Could not activate ad');
+          }
+        });
+        actions.appendChild(activateBtn);
+        
+        const editBtn = createEl('button', 'btn');
+        editBtn.textContent = '✏️ Edit';
+        editBtn.addEventListener('click', () => openDrawer('Edit ad', (body) => renderAdEditor(body, ad, () => renderRoute('ads'))));
+        actions.appendChild(editBtn);
+        
+        card.appendChild(actions);
+        listWrap.appendChild(card);
+      }
+    }
+    
+    filterInput.addEventListener('input', () => renderOldAds(filterInput.value));
+    renderOldAds('');
+    
+    oldSection.appendChild(listWrap);
+    root.appendChild(oldSection);
+  }
+}
+
+function updateRuleCard(rule, { onEdit, onToggle, onDelete } = {}) {
+  const c = createEl('div', 'card previewCard');
+  const header = createEl('div', 'cardHeader');
+  const left = createEl('div');
+
+  const badge = createEl('div', 'badge badgeMuted');
+  badge.textContent = `v${String(rule.version || '')}`;
+  left.appendChild(badge);
+
+  const title = createEl('div', 'previewTitle');
+  title.textContent = String(rule.title || 'Update');
+  left.appendChild(title);
+
+  const sub = createEl('div', 'previewText');
+  const target = updateBadge(rule.targeting_mode, rule.target_countries);
+  sub.textContent = `${target} • ${rule.enabled === false ? 'Disabled' : 'Enabled'}`;
+  left.appendChild(sub);
+
+  header.appendChild(left);
+  c.appendChild(header);
+
+  const toggleRow = createEl('div', 'toggleRow');
+  const tLabel = createEl('div');
+  tLabel.style.color = 'var(--muted)';
+  tLabel.style.fontSize = '13px';
+  tLabel.textContent = 'Enabled';
+  const toggle = createEl('div', `toggle ${rule.enabled === false ? '' : 'isOn'}`.trim());
+  const knob = createEl('div', 'toggleKnob');
+  toggle.appendChild(knob);
+  toggle.addEventListener('click', () => onToggle && onToggle());
+  toggleRow.appendChild(tLabel);
+  toggleRow.appendChild(toggle);
+  c.appendChild(toggleRow);
+
+  const actions = createEl('div', 'cardActions');
+  const edit = createEl('button', 'btn');
+  edit.type = 'button';
+  edit.textContent = 'Edit';
+  edit.addEventListener('click', () => onEdit && onEdit());
+  actions.appendChild(edit);
+
+  const del = createEl('button', 'btn btnDanger');
+  del.type = 'button';
+  del.textContent = 'Delete';
+  del.addEventListener('click', () => onDelete && onDelete());
+  actions.appendChild(del);
+  c.appendChild(actions);
+  return c;
+}
+
+async function renderUpdates(root) {
+  root.innerHTML = '';
+  const top = createEl('div', 'grid');
+
+  const headCard = createEl('div', 'card chart');
+  const head = createEl('div', 'cardHeader');
+  const left = createEl('div');
+  const tt = createEl('div', 'cardTitle');
+  tt.textContent = 'Updates';
+  const ss = createEl('div', 'cardSub');
+  ss.textContent = 'Create and manage update prompts';
+  left.appendChild(tt);
+  left.appendChild(ss);
+  head.appendChild(left);
+  const createBtn = createEl('button', 'btn btnPrimary');
+  createBtn.type = 'button';
+  createBtn.textContent = 'Create update';
+  createBtn.addEventListener('click', () => openDrawer('Create update', (body) => renderUpdateEditor(body, null, { onSaved: () => renderRoute('updates') })));
+  head.appendChild(createBtn);
+  headCard.appendChild(head);
+  top.appendChild(headCard);
+  root.appendChild(top);
+
+  const data = await apiJson('/admin/updates', { method: 'GET' });
+  const rules = Array.isArray(data.updates) ? data.updates : [];
+
+  const list = createEl('div', 'cardsRow');
+  list.style.marginTop = '12px';
+
+  if (!rules.length) {
+    const empty = createEl('div', 'card');
+    empty.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">No updates yet</div><div class="cardSub">Create an update to inform users about new versions</div></div></div>`;
+    root.appendChild(empty);
+    return;
+  }
+
+  for (const r of rules) {
+    const cardEl = updateRuleCard(r, {
+      onEdit: () => openDrawer('Edit update', (body) => renderUpdateEditor(body, r, { onSaved: () => renderRoute('updates') })),
+      onToggle: async () => {
+        try {
+          const payload = { ...r, enabled: r.enabled === false ? true : false };
+          await apiJson('/admin/updates', { method: 'PUT', body: JSON.stringify(payload) });
+          toast('ok', 'Saved', 'Update rule updated.');
+          await renderRoute('updates');
+        } catch (_) {
+          toast('err', 'Update failed', 'Please try again.');
+        }
+      },
+      onDelete: async () => {
+        if (!confirm('Delete this update rule?')) return;
+        try {
+          await apiJson(`/admin/updates?id=${encodeURIComponent(r.id)}`, { method: 'DELETE' });
+          toast('ok', 'Deleted', 'Update rule removed.');
+          await renderRoute('updates');
+        } catch (_) {
+          toast('err', 'Delete failed', 'Please try again.');
+        }
+      }
+    });
+    list.appendChild(cardEl);
+  }
+
+  root.appendChild(list);
+}
+
+function renderFiltersRow({ rangeDays, setRangeDays, eventType, setEventType, country, setCountry, granularity, setGranularity }) {
+  const row = createEl('div', 'card');
+  const head = createEl('div', 'cardHeader');
+  const left = createEl('div');
+  const tt = createEl('div', 'cardTitle');
+  tt.textContent = 'Filters';
+  const ss = createEl('div', 'cardSub');
+  ss.textContent = 'Adjust what you want to see';
+  left.appendChild(tt);
+  left.appendChild(ss);
+  head.appendChild(left);
+  row.appendChild(head);
+
+  const grid = createEl('div', 'formGrid');
+
+  const field = (label, el, cls) => {
+    const w = createEl('div', `field ${cls || ''}`.trim());
+    const l = createEl('div', 'label');
+    l.textContent = label;
+    w.appendChild(l);
+    w.appendChild(el);
+    return w;
+  };
+
+  const rangeSel = document.createElement('select');
+  rangeSel.className = 'select';
+  rangeSel.innerHTML = `<option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>`;
+  rangeSel.value = String(rangeDays);
+  rangeSel.addEventListener('change', () => setRangeDays(clamp(Number(rangeSel.value || 30), 7, 180)));
+  grid.appendChild(field('Date range', rangeSel, 'half'));
+
+  const granSel = document.createElement('select');
+  granSel.className = 'select';
+  granSel.innerHTML = `<option value="daily">Daily</option><option value="hourly">Hourly</option>`;
+  granSel.value = granularity;
+  granSel.addEventListener('change', () => setGranularity(granSel.value === 'hourly' ? 'hourly' : 'daily'));
+  grid.appendChild(field('Granularity', granSel, 'half'));
+
+  const eventSel = document.createElement('select');
+  eventSel.className = 'select';
+  eventSel.innerHTML = `
+    <option value="app_open">App opens</option>
+    <option value="ad_shown">Ad impressions</option>
+    <option value="ad_clicked">Ad clicks</option>
+    <option value="update_shown">Update prompts shown</option>
+    <option value="update_clicked">Update clicks</option>
+  `;
+  eventSel.value = eventType;
+  eventSel.addEventListener('change', () => setEventType(eventSel.value));
+  grid.appendChild(field('Event', eventSel));
+
+  const countryIn = document.createElement('input');
+  countryIn.className = 'input';
+  countryIn.placeholder = 'All countries';
+  countryIn.value = country || '';
+  countryIn.addEventListener('input', () => setCountry(countryIn.value.trim().toUpperCase().slice(0, 2)));
+  grid.appendChild(field('Country (optional)', countryIn, 'half'));
+
+  row.appendChild(grid);
+  return row;
+}
+
+async function fetchInsights(granularity, days, eventType, country) {
+  const qs = new URLSearchParams();
+  qs.set('granularity', granularity);
+  qs.set('days', String(days));
+  qs.set('event_type', eventType);
+  if (country && /^[A-Z]{2}$/.test(country)) qs.set('country', country);
+  return await apiJson(`/admin/insights?${qs.toString()}`, { method: 'GET' });
+}
+
+function renderInsightsCharts(root, { series, countriesTop, compareA, compareB, eventLabel }) {
+  const grid = createEl('div', 'grid');
+
+  // KPI cards for the selected event
+  const today = series[series.length - 1]?.y || 0;
+  const prev = series[series.length - 2]?.y || 0;
+  grid.appendChild(kpiCard(`${eventLabel} today`, fmtNumber(today), trendFrom(today, prev)));
+
+  const sum = series.reduce((a, p) => a + (Number(p.y) || 0), 0);
+  const avg = series.length ? Math.round(sum / series.length) : 0;
+  grid.appendChild(kpiCard(`${eventLabel} average`, fmtNumber(avg), trendFrom(compareA, compareB)));
+
+  const totalCard = createEl('div', 'card kpi');
+  totalCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">${eventLabel} total</div><div class="cardSub">Selected date range</div></div></div>`;
+  const val = createEl('div', 'kpiValue');
+  val.textContent = fmtNumber(sum);
+  totalCard.appendChild(val);
+  const meta = createEl('div', 'kpiMeta');
+  const hint = createEl('div');
+  hint.style.color = 'var(--muted)';
+  hint.style.fontSize = '12px';
+  hint.textContent = 'Aggregated counts only';
+  meta.appendChild(hint);
+  totalCard.appendChild(meta);
+  grid.appendChild(totalCard);
+
+  const line = createEl('div', 'card chart');
+  line.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Trend</div><div class="cardSub">Over time</div></div></div>`;
+  const canvas = createEl('div', 'chartCanvas tall');
+  line.appendChild(canvas);
+  grid.appendChild(line);
+
+  const bars = createEl('div', 'card chart half');
+  bars.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Where activity is coming from</div></div></div>`;
+  const barsCanvas = createEl('div', 'chartCanvas');
+  bars.appendChild(barsCanvas);
+  grid.appendChild(bars);
+
+  root.appendChild(grid);
+
+  requestAnimationFrame(() => {
+    renderLineChart(canvas, series);
+    renderBarChart(barsCanvas, countriesTop);
+  });
+}
+
+async function renderInsights(root) {
+  root.innerHTML = '';
+  let rangeDays = clamp(Number($('rangeSelect').value || 30), 7, 180);
+  let granularity = 'daily';
+  let eventType = 'app_open';
+  let country = '';
+
+  const container = createEl('div');
+  root.appendChild(container);
+
+  const rerender = async () => {
+    container.innerHTML = '';
+    const filters = renderFiltersRow({
+      rangeDays,
+      setRangeDays: (v) => { rangeDays = v; rerender(); },
+      eventType,
+      setEventType: (v) => { eventType = v; rerender(); },
+      country,
+      setCountry: (v) => { country = v; },
+      granularity,
+      setGranularity: (v) => { granularity = v; rerender(); }
+    });
+    container.appendChild(filters);
+
+    const loading = createEl('div', 'card');
+    loading.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Loading</div><div class="cardSub">Fetching insights…</div></div></div>`;
+    container.appendChild(loading);
+
+    try {
+      const data = await fetchInsights(granularity, rangeDays, eventType, country);
+      // Build a daily-like series even for hourly by using bucket_start key
+      const keyField = granularity === 'hourly' ? 'bucket_start' : 'day';
+      const seriesMap = new Map();
+      for (const r of (Array.isArray(data.rows) ? data.rows : [])) {
+        const k = String(r[keyField] || '').slice(0, 13); // YYYY-MM-DDTHH
+        const v = Number(r.count || 0);
+        if (!k) continue;
+        seriesMap.set(k, (seriesMap.get(k) || 0) + (Number.isFinite(v) ? v : 0));
+      }
+
+      let series = [];
+      if (granularity === 'daily') {
+        const totalsMap = sumByDayTotals(data.totals, eventType);
+        series = normalizeDateDays(totalsMap, rangeDays);
+      } else {
+        // For hourly, just sort keys we have and take most recent N buckets
+        const keys = Array.from(seriesMap.keys()).sort();
+        const tail = keys.slice(-Math.min(keys.length, 24 * clamp(rangeDays, 1, 14)));
+        series = tail.map(k => ({ x: k, y: seriesMap.get(k) || 0 }));
+      }
+
+      const eventLabels = {
+        app_open: 'App opens',
+        ad_shown: 'Ad impressions',
+        ad_clicked: 'Ad clicks',
+        update_shown: 'Update prompts',
+        update_clicked: 'Update clicks'
+      };
+      const eventLabel = eventLabels[eventType] || 'Events';
+
+      const top = topCountries(data.rows, 6);
+      container.removeChild(loading);
+
+      // Compare last 7 vs previous 7 for the average KPI trend
+      const last7 = series.slice(-7).reduce((a, p) => a + (Number(p.y) || 0), 0);
+      const prev7 = series.slice(-14, -7).reduce((a, p) => a + (Number(p.y) || 0), 0);
+      renderInsightsCharts(container, { series, countriesTop: top, compareA: last7, compareB: prev7, eventLabel });
+    } catch (e) {
+      container.removeChild(loading);
+      const err = createEl('div', 'card');
+      err.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Couldn’t load insights</div><div class="cardSub">Please try again.</div></div></div>`;
+      container.appendChild(err);
+    }
+  };
+
+  await rerender();
+}
+
+async function renderSystem(root) {
+  root.innerHTML = '';
+  const grid = createEl('div', 'grid');
+
+  async function check(name, fn) {
+    try {
+      const start = Date.now();
+      const result = await fn();
+      const ms = Date.now() - start;
+      return { name, ok: true, ms, result };
+    } catch (e) {
+      return { name, ok: false, ms: null, error: String(e?.message || e) };
+    }
+  }
+
+  const checks = await Promise.all([
+    check('Admin session', async () => await apiJson('/admin/state', { method: 'GET' })),
+    check('Insights', async () => await apiJson('/admin/insights?granularity=daily&days=7&event_type=app_open', { method: 'GET' })),
+    check('Public config', async () => await fetch('/config?app_version=1.0.0', { headers: { 'Cache-Control': 'no-cache' } }).then(r => {
+      if (!r.ok) throw new Error(`http_${r.status}`);
+      return r.json();
+    }))
+  ]);
+
+  for (const c of checks) {
+    const cardEl = createEl('div', 'card kpi');
+    const head = createEl('div', 'cardHeader');
+    const left = createEl('div');
+    const tt = createEl('div', 'cardTitle');
+    tt.textContent = c.name;
+    const ss = createEl('div', 'cardSub');
+    ss.textContent = c.ok ? `Healthy • ${c.ms}ms` : 'Needs attention';
+    left.appendChild(tt);
+    left.appendChild(ss);
+    head.appendChild(left);
+
+    const badge = createEl('div', `badge ${c.ok ? 'badgeGood' : ''}`.trim());
+    badge.textContent = c.ok ? 'OK' : 'Error';
+    head.appendChild(badge);
+    cardEl.appendChild(head);
+
+    const val = createEl('div', 'previewText');
+    val.style.marginTop = '12px';
+    val.style.color = 'var(--muted)';
+    val.textContent = c.ok ? 'Running normally.' : 'Please sign in again or try refreshing.';
+    cardEl.appendChild(val);
+    grid.appendChild(cardEl);
+  }
+
+  // Friendly configuration summary (no JSON)
+  try {
+    const state = await apiJson('/admin/state', { method: 'GET' });
+    const ad = state?.state?.ad || null;
+    const upd = Array.isArray(state?.state?.updates) ? state.state.updates : [];
+
+    const summary = createEl('div', 'card chart');
+    summary.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Configuration</div><div class="cardSub">What the app will receive (filtered per country and version)</div></div></div>`;
+
+    const rows = createEl('div');
+    rows.style.marginTop = '12px';
+    rows.style.display = 'grid';
+    rows.style.gridTemplateColumns = 'repeat(12, minmax(0,1fr))';
+    rows.style.gap = '12px';
+
+    const adCard = createEl('div', 'card');
+    adCard.style.gridColumn = 'span 12';
+    adCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Active ad</div><div class="cardSub">${ad ? 'Enabled' : 'None active'}</div></div></div>`;
+    if (ad) adCard.appendChild(adPreviewCard(ad));
+    rows.appendChild(adCard);
+
+    const upCard = createEl('div', 'card');
+    upCard.style.gridColumn = 'span 12';
+    upCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Update rules</div><div class="cardSub">${upd.length ? `${upd.length} configured` : 'None configured'}</div></div></div>`;
+    if (upd.length) {
+      const list = createEl('div', 'cardsRow');
+      list.style.marginTop = '12px';
+      for (const r of upd.slice(0, 4)) {
+        const mini = createEl('div', 'card previewCard');
+        const b = createEl('div', 'badge badgeMuted');
+        b.textContent = `v${String(r.version || '')}`;
+        mini.appendChild(b);
+        const t = createEl('div', 'previewTitle');
+        t.textContent = String(r.title || 'Update');
+        mini.appendChild(t);
+        const s = createEl('div', 'previewText');
+        s.textContent = updateBadge(r.targeting_mode, r.target_countries);
+        mini.appendChild(s);
+        list.appendChild(mini);
+      }
+      upCard.appendChild(list);
+    }
+    rows.appendChild(upCard);
+
+    summary.appendChild(rows);
+    grid.appendChild(summary);
+  } catch (_) {
+    // ignore
+  }
+
+  root.appendChild(grid);
+}
+
+async function renderPlaceholder(root, title, sub) {
+  root.innerHTML = '';
+  const c = card(title, sub);
+  const p = createEl('div');
+  p.style.marginTop = '12px';
+  p.style.color = 'var(--muted)';
+  p.style.fontSize = '13px';
+  p.textContent = 'Building this view next…';
+  c.appendChild(p);
+  root.appendChild(c);
+}
+
+// Track current render to prevent race conditions
+let currentRenderToken = 0;
+
+async function renderRoute(route) {
+  const root = $('routeRoot');
+  
+  // Generate unique token for this render
+  const myToken = ++currentRenderToken;
+  // #region agent log
+  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1410',message:'Route render started',data:{route:route,renderToken:myToken},timestamp:Date.now(),sessionId:'debug-session',runId:'route-test',hypothesisId:'H1'})}).catch(()=>{});
+  // #endregion
+  
+  setActiveNav(route);
+  setTopbar(route);
+
+  // Clear immediately
+  root.innerHTML = '<div style="padding:40px; text-align:center; color:var(--muted);">Loading...</div>';
+
+  const rangeDays = clamp(Number($('rangeSelect').value || 30), 7, 180);
+  
+  // Render (async operation)
+  if (route === 'dashboard') await renderDashboard(root, rangeDays);
+  else if (route === 'ads') await renderAds(root);
+  else if (route === 'updates') await renderUpdates(root);
+  else if (route === 'insights') await renderInsights(root);
+  else if (route === 'system') await renderSystem(root);
+  else await renderDashboard(root, rangeDays);
+
+  // Check if we're still the current route
+  // #region agent log
+  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1432',message:'Route render finished',data:{route:route,renderToken:myToken,currentToken:currentRenderToken,isStale:myToken!==currentRenderToken},timestamp:Date.now(),sessionId:'debug-session',runId:'route-test',hypothesisId:'H2'})}).catch(()=>{});
+  // #endregion
+  
+  if (myToken !== currentRenderToken) {
+    // User already navigated away - discard this render
+    root.innerHTML = '';
+  }
+}
+
+function wireDrawer() {
+  const overlay = $('overlay');
+  const close = $('drawerClose');
+  close.addEventListener('click', () => { overlay.hidden = true; });
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.hidden = true;
+  });
+}
+
+function wire() {
+  wireDrawer();
+  $('refreshBtn').addEventListener('click', async () => {
+    try {
+      await renderRoute(routeFromHash());
+      toast('ok', 'Refreshed', 'Data is up to date.');
+    } catch (e) {
+      if (String(e.message || '') === 'unauthorized') return gotoLogin();
+      toast('err', 'Refresh failed', 'Please try again.');
+    }
+  });
+  $('rangeSelect').addEventListener('change', () => { renderRoute(routeFromHash()).catch(() => {}); });
+  window.addEventListener('hashchange', () => { renderRoute(routeFromHash()).catch(() => {}); });
+}
+
+async function boot() {
+  wire();
+  await assertAuthed();
+  showApp();
+  if (!window.location.hash) window.location.hash = '#/dashboard';
+  try {
+    await renderRoute(routeFromHash());
+  } catch (e) {
+    if (String(e.message || '') === 'unauthorized') return gotoLogin();
+    toast('err', 'Unable to load', 'Please refresh the page.');
+  }
+}
+
+async function logout() {
+  // #region agent log
+  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:49',message:'Logout initiated',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'B3'})}).catch(()=>{});
+  // #endregion
+  try {
+    await apiJson('/admin/logout', { method: 'POST', body: JSON.stringify({}) });
+    // #region agent log
+    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:53',message:'Logout API success',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'B2'})}).catch(()=>{});
+    // #endregion
+    // Clear any client state
+    window.location.href = '/_/control/login.html';
+  } catch (_) {
+    // Even if logout fails, redirect to login
+    window.location.href = '/_/control/login.html';
+  }
+}
+
+function wireLogout() {
+  const btn = $('logoutBtn');
+  if (btn) {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      logout();
+    });
+  }
+}
+
+boot();
+wireLogout();
+

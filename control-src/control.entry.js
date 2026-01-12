@@ -146,6 +146,48 @@ function createEl(tag, cls) {
   return el;
 }
 
+function setRouteBusy(root, isBusy) {
+  try {
+    if (!root) return;
+    root.style.position = root.style.position || 'relative';
+    let bar = root.querySelector('[data-route-busy="1"]');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.setAttribute('data-route-busy', '1');
+      bar.style.cssText = [
+        'position:absolute',
+        'left:0',
+        'top:0',
+        'right:0',
+        'height:2px',
+        'border-radius:999px',
+        'overflow:hidden',
+        'pointer-events:none',
+        'opacity:0',
+        'transition:opacity .15s ease'
+      ].join(';');
+      const inner = document.createElement('div');
+      inner.style.cssText = [
+        'height:100%',
+        'width:40%',
+        'background:linear-gradient(90deg, transparent, rgba(245,197,24,.95), transparent)',
+        'transform:translateX(-60%)',
+        'animation:routeBusySlide 1.1s ease-in-out infinite'
+      ].join(';');
+      bar.appendChild(inner);
+      root.prepend(bar);
+      if (!document.getElementById('routeBusyKeyframes')) {
+        const st = document.createElement('style');
+        st.id = 'routeBusyKeyframes';
+        st.textContent = `@keyframes routeBusySlide {0%{transform:translateX(-60%)}50%{transform:translateX(160%)}100%{transform:translateX(160%)}}`;
+        document.head.appendChild(st);
+      }
+    }
+    bar.style.opacity = isBusy ? '1' : '0';
+    root.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+  } catch (_) {}
+}
+
 function card(title, sub) {
   const c = createEl('div', 'card');
   const head = createEl('div', 'cardHeader');
@@ -2568,7 +2610,7 @@ async function renderPlaceholder(root, title, sub) {
 // Track current render to prevent race conditions
 let currentRenderToken = 0;
 
-async function renderRoute(route, params = null) {
+async function renderRoute(route, params = null, opts = {}) {
   const root = $('routeRoot');
   
   // Generate unique token for this render
@@ -2577,23 +2619,57 @@ async function renderRoute(route, params = null) {
   setActiveNav(route);
   setTopbar(route);
 
-  // Clear immediately
-  root.innerHTML = '<div style="padding:40px; text-align:center; color:var(--muted);">Loading...</div>';
+  const preserve = Boolean(opts && opts.preserve);
+  if (!preserve) {
+    root.innerHTML = '<div style="padding:40px; text-align:center; color:var(--muted);">Loading...</div>';
+  } else {
+    setRouteBusy(root, true);
+  }
+
+  // #region agent log
+  try {
+    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderRoute',message:'route render start',data:{route,preserve,existingChildren:root.childElementCount},timestamp:Date.now(),sessionId:'debug-session',runId:'admin-refresh-v1',hypothesisId:'H_NAV_1'})}).catch(()=>{});
+  } catch (_) {}
+  // #endregion
+  const t0 = Date.now();
 
   const rangeDays = clamp(Number($('rangeSelect').value || 30), 7, 180);
   
+  // Render into a temporary container to avoid clearing current UI.
+  const tmp = document.createElement('div');
+  tmp.style.minHeight = '1px';
+
   // Render (async operation)
-  if (route === 'dashboard') await renderDashboard(root, rangeDays, params);
-  else if (route === 'ads') await renderAds(root);
-  else if (route === 'updates') await renderUpdates(root);
-  else await renderDashboard(root, rangeDays, params);
+  if (route === 'dashboard') await renderDashboard(tmp, rangeDays, params);
+  else if (route === 'ads') await renderAds(tmp);
+  else if (route === 'updates') await renderUpdates(tmp);
+  else await renderDashboard(tmp, rangeDays, params);
 
   // Check if we're still the current route
   
   if (myToken !== currentRenderToken) {
     // User already navigated away - discard this render
-    root.innerHTML = '';
+    if (preserve) setRouteBusy(root, false);
+    return;
   }
+
+  // Swap in new content atomically
+  try {
+    const frag = document.createDocumentFragment();
+    while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+    root.innerHTML = '';
+    root.appendChild(frag);
+  } catch (_) {
+    root.innerHTML = '';
+    root.appendChild(tmp);
+  }
+  if (preserve) setRouteBusy(root, false);
+
+  // #region agent log
+  try {
+    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderRoute',message:'route render swapped',data:{route,preserve,ms:(Date.now()-t0),newChildren:root.childElementCount},timestamp:Date.now(),sessionId:'debug-session',runId:'admin-refresh-v1',hypothesisId:'H_NAV_2'})}).catch(()=>{});
+  } catch (_) {}
+  // #endregion
 }
 
 function wireDrawer() {
@@ -2609,15 +2685,15 @@ function wire() {
   wireDrawer();
   $('refreshBtn').addEventListener('click', async () => {
     try {
-      await renderRoute(routeFromHash());
+      await renderRoute(routeFromHash(), null, { preserve: true });
       toast('ok', 'Refreshed', 'Data is up to date.');
     } catch (e) {
       if (String(e.message || '') === 'unauthorized') return gotoLogin();
       toast('err', 'Refresh failed', 'Please try again.');
     }
   });
-  $('rangeSelect').addEventListener('change', () => { renderRoute(routeFromHash()).catch(() => {}); });
-  window.addEventListener('hashchange', () => { renderRoute(routeFromHash()).catch(() => {}); });
+  $('rangeSelect').addEventListener('change', () => { renderRoute(routeFromHash(), null, { preserve: true }).catch(() => {}); });
+  window.addEventListener('hashchange', () => { renderRoute(routeFromHash(), null, { preserve: true }).catch(() => {}); });
 }
 
 async function boot() {

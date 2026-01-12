@@ -92,10 +92,11 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 12px;
-  background:
-    linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
-  border: 1px solid rgba(255, 193, 7, 0.3);
-  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.35);
+  display: block;
+  object-fit: contain;
+  background: rgba(255, 193, 7, 0.06);
+  border: 1px solid rgba(255, 193, 7, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(255, 193, 7, 0.05);
 }
 .brandName { font-weight: 800; font-size: 13px; letter-spacing: 0.2px; }
 .brandSub { color: var(--muted); font-size: 12px; margin-top: 2px; }

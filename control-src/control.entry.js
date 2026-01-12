@@ -1167,11 +1167,10 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
 
-  // Top row: Key business metrics (4 cards only)
+  // Top row: Key business metrics (3 cards)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
   grid.appendChild(kpiCard('Active now (est.)', fmtNumber(estimatedActiveNow), { kind: 'flat', text: 'Based on today\'s activity' }));
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
-  grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
 
   // Charts
   const opensCard = createEl('div', 'card chart');

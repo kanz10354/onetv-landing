@@ -281,7 +281,13 @@ body {
 .chart { grid-column: span 12; }
 @media (min-width: 980px) { .chart.half { grid-column: span 6; } }
 
-.chartCanvas { margin-top: 12px; height: 220px; }
+.chartCanvas { 
+  margin-top: 12px; 
+  height: 220px; 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: flex-end; 
+}
 .chartCanvas.tall { height: 260px; }
 
 /* Badges */

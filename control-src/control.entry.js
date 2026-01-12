@@ -948,7 +948,76 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
 
   // Bottom row: Top countries bar chart + CTR gauge
   const countriesCard = createEl('div', 'card chart half');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Users by country (last ${rangeDays} days)</div></div></div>`;
+  
+  // Header with "See more" button
+  const countriesHeader = createEl('div', 'cardHeader');
+  const countriesHeaderInfo = createEl('div');
+  countriesHeaderInfo.innerHTML = `<div class="cardTitle">Top countries</div><div class="cardSub">Users by country (last ${rangeDays} days)</div>`;
+  countriesHeader.appendChild(countriesHeaderInfo);
+  
+  const seeMoreBtn = createEl('button', 'btn btnGhost');
+  seeMoreBtn.textContent = 'See more';
+  seeMoreBtn.style.cssText = 'font-size:12px; padding:6px 12px;';
+  seeMoreBtn.addEventListener('click', () => {
+    openDrawer('All Countries — Users Ranking', (body) => {
+      body.style.padding = '0';
+      body.style.maxHeight = '70vh';
+      body.style.overflowY = 'auto';
+      const allContainer = createEl('div');
+      allContainer.style.cssText = 'padding:16px;';
+      
+      // Fetch and render all countries
+      const allCountries = topCountries(opens30.rows, 100); // Get top 100
+      const allCountryBars = allCountries.map(c => ({
+        label: `${getCountryFlag(c.label)} ${COUNTRY_NAMES[c.label] || c.label}`,
+        value: c.value,
+        countryCode: c.label
+      }));
+      
+      // Render as table for modal
+      const table = createEl('table');
+      table.style.cssText = 'width:100%; border-collapse:collapse;';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Rank</th>
+            <th style="text-align:left; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Country</th>
+            <th style="text-align:right; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Users</th>
+          </tr>
+        </thead>
+      `;
+      const tbody = createEl('tbody');
+      
+      for (let i = 0; i < allCountryBars.length; i++) {
+        const row = createEl('tr');
+        row.style.cssText = 'border-bottom:1px solid var(--stroke);';
+        
+        const rankCell = createEl('td');
+        rankCell.style.cssText = 'padding:14px 12px; font-size:14px; font-weight:700; color:var(--primary);';
+        rankCell.textContent = `#${i + 1}`;
+        row.appendChild(rankCell);
+        
+        const countryCell = createEl('td');
+        countryCell.style.cssText = 'padding:14px 12px; font-size:14px;';
+        countryCell.textContent = allCountryBars[i].label;
+        row.appendChild(countryCell);
+        
+        const usersCell = createEl('td');
+        usersCell.style.cssText = 'padding:14px 12px; font-size:14px; text-align:right; font-weight:600;';
+        usersCell.textContent = fmtNumber(allCountryBars[i].value);
+        row.appendChild(usersCell);
+        
+        tbody.appendChild(row);
+      }
+      
+      table.appendChild(tbody);
+      allContainer.appendChild(table);
+      body.appendChild(allContainer);
+    });
+  });
+  countriesHeader.appendChild(seeMoreBtn);
+  countriesCard.appendChild(countriesHeader);
+  
   const countriesCanvas = createEl('div', 'chartCanvas');
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);

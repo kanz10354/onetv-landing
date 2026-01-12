@@ -232,9 +232,34 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
   const scaleY = (v) => padTop + chartHeight - ((v - min) / (max - min || 1)) * chartHeight;
 
   // Horizontal grid lines + Y-axis labels
-  const numYTicks = 5;
-  for (let i = 0; i <= numYTicks; i++) {
-    const val = min + ((max - min) * i / numYTicks);
+  // Smart tick calculation based on data range
+  const range = max - min;
+  let numYTicks = 5;
+  let tickValues = [];
+  
+  if (range <= 5) {
+    // For small ranges (0-5), show only integer ticks
+    numYTicks = Math.ceil(range);
+    for (let i = 0; i <= numYTicks; i++) {
+      tickValues.push(min + i);
+    }
+  } else if (range <= 10) {
+    // For 6-10 range, show every 2
+    const step = 2;
+    for (let v = min; v <= max; v += step) {
+      tickValues.push(v);
+    }
+    if (!tickValues.includes(max)) tickValues.push(max);
+  } else {
+    // For larger ranges, calculate nice intervals
+    const step = Math.ceil(range / 5);
+    for (let v = min; v <= max; v += step) {
+      tickValues.push(v);
+    }
+    if (!tickValues.includes(max)) tickValues.push(max);
+  }
+  
+  for (const val of tickValues) {
     const y = scaleY(val);
     
     // Grid line
@@ -243,7 +268,7 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
     gridLine.setAttribute('y1', String(y));
     gridLine.setAttribute('x2', String(w - padRight));
     gridLine.setAttribute('y2', String(y));
-    gridLine.setAttribute('stroke', i === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)');
+    gridLine.setAttribute('stroke', val === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)');
     gridLine.setAttribute('stroke-width', '1');
     svg.appendChild(gridLine);
     
@@ -254,7 +279,7 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
     label.setAttribute('text-anchor', 'end');
     label.setAttribute('fill', 'rgba(255,255,255,0.5)');
     label.setAttribute('font-size', '11');
-    label.textContent = Math.round(val).toString();
+    label.textContent = String(Math.round(val));
     svg.appendChild(label);
   }
 

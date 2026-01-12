@@ -193,18 +193,12 @@ function initializeDownloadButtons() {
     const macWrap = document.getElementById('download-mac');
     const macDropdown = document.getElementById('mac-dropdown');
     const macButton = document.getElementById('btn-mac');
-    const macHelpToggle = document.getElementById('mac-help-toggle');
-    const macHelp = document.getElementById('mac-help');
 
     if (macWrap && macDropdown && macButton) {
         const setOpen = (open) => {
             macWrap.classList.toggle('open', open);
             macDropdown.hidden = !open;
             macButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (!open && macHelpToggle && macHelp) {
-                macHelpToggle.setAttribute('aria-expanded', 'false');
-                macHelp.hidden = true;
-            }
         };
 
         // Default closed
@@ -220,17 +214,6 @@ function initializeDownloadButtons() {
         macDropdown.addEventListener('click', (e) => {
             e.stopPropagation();
         });
-
-        // Toggle help section
-        if (macHelpToggle && macHelp) {
-            macHelpToggle.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const next = macHelp.hidden;
-                macHelp.hidden = !next;
-                macHelpToggle.setAttribute('aria-expanded', next ? 'true' : 'false');
-            });
-        }
 
         // Close on outside click / escape
         document.addEventListener('click', () => setOpen(false));

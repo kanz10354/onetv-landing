@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneTV Control — Set new password</title>
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet" />
+    <link rel="stylesheet" href="/_/control/login.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="card">
+        <header class="head">
+          <div class="title">Set a new password</div>
+          <div class="sub">Choose something you’ll remember</div>
+        </header>
+
+        <form id="form" class="form">
+          <label class="field">
+            <span>New password</span>
+            <input id="pw1" class="input" type="password" autocomplete="new-password" placeholder="At least 10 characters" />
+          </label>
+          <label class="field">
+            <span>Confirm</span>
+            <input id="pw2" class="input" type="password" autocomplete="new-password" placeholder="Repeat password" />
+          </label>
+
+          <button id="submit" class="btn btnPrimary" type="submit">Update password</button>
+
+          <div id="msg" class="msg" hidden></div>
+        </form>
+
+        <footer class="foot">
+          <div class="footNote">
+            <a href="/_/control/login.html">Back to sign in</a>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script src="/_/control/reset.js"></script>
+  </body>
+</html>
+

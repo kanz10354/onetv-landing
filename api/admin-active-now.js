@@ -1,10 +1,10 @@
 const { json, noContent } = require('./_lib/response');
 const { requireAdminSessionDb, ADMIN_SECURITY_HEADERS } = require('./_lib/adminAuthDb');
-const { query } = require('./_lib/db');
+const { getActiveSessionCount } = require('./_lib/sessionStore');
 
 /**
  * GET /admin/active-now
- * Returns the count of app_open events in the last hour as a proxy for active users
+ * Returns real-time count of active sessions (last 2 minutes of activity)
  */
 exports.handler = async (event) => {
   const auth = await requireAdminSessionDb(event);
@@ -14,21 +14,12 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') return json(405, { error: 'method_not_allowed' }, ADMIN_SECURITY_HEADERS);
 
   try {
-    // Query app_open events from the last hour (hourly aggregates)
-    const result = await query(
-      `SELECT COALESCE(SUM(count), 0)::int AS active_count
-       FROM public.event_agg_hourly
-       WHERE event_type = 'app_open'
-         AND bucket_start >= NOW() - INTERVAL '1 hour'`,
-      []
-    );
-
-    const activeCount = result.rows[0]?.active_count || 0;
+    const activeCount = await getActiveSessionCount();
 
     return json(200, {
       ok: true,
       active_count: activeCount,
-      period: 'last_hour'
+      period: 'real_time'
     }, ADMIN_SECURITY_HEADERS);
   } catch (error) {
     console.error('[admin-active-now] Error:', error);

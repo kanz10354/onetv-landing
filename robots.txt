@@ -1,0 +1,11 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+
+# Hide admin/control surfaces from discovery
+Disallow: /admin
+Disallow: /admin/
+Disallow: /_/control
+Disallow: /_/control/
+
+Sitemap: https://onetv.media/sitemap.xml

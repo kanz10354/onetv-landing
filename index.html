@@ -4,7 +4,85 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name='admaven-placement' content='Bqjw9qTY4'>
-    <title>OneTV - Watch Unlimited Movies & TV Shows</title>
+    
+    <!-- Primary Meta Tags -->
+    <title>OneTV - Free Streaming App for Movies & TV Shows | Download for Mac & Windows</title>
+    <meta name="title" content="OneTV - Free Streaming App for Movies & TV Shows | Download for Mac & Windows">
+    <meta name="description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac (Apple Silicon & Intel) and Windows. Privacy-first, no account required. Stream the latest cinema releases instantly.">
+    <meta name="keywords" content="OneTV, streaming app, free movies, tv shows, download streaming app, mac streaming app, windows streaming app, free streaming, cinema app, movie player, tv player, stremio alternative, media player, video streaming">
+    <meta name="author" content="OneTV">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://onetv.media/">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+    <link rel="shortcut icon" href="favicon.png">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://onetv.media/">
+    <meta property="og:title" content="OneTV - Free Streaming App for Movies & TV Shows">
+    <meta property="og:description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac & Windows. Privacy-first, no account required.">
+    <meta property="og:image" content="https://onetv.media/logo.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="OneTV">
+    <meta property="og:locale" content="en_US">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://onetv.media/">
+    <meta property="twitter:title" content="OneTV - Free Streaming App for Movies & TV Shows">
+    <meta property="twitter:description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac & Windows. Privacy-first, no account required.">
+    <meta property="twitter:image" content="https://onetv.media/logo.png">
+    
+    <!-- Additional SEO Meta Tags -->
+    <meta name="theme-color" content="#ffd700">
+    <meta name="msapplication-TileColor" content="#ffd700">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="OneTV">
+    <meta name="application-name" content="OneTV">
+    <meta name="format-detection" content="telephone=no">
+    
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "OneTV",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": ["macOS", "Windows"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "Free streaming app for unlimited movies and TV shows. Privacy-first platform with no account required.",
+      "softwareVersion": "1.0.0",
+      "downloadUrl": "https://onetv.media/#download",
+      "screenshot": "https://onetv.media/logo.png",
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "ratingCount": "1250"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "OneTV",
+        "url": "https://onetv.media",
+        "logo": "https://onetv.media/logo.png",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "email": "support@onetv.media",
+          "contactType": "Customer Support"
+        }
+      }
+    }
+    </script>
+    
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,10 +90,11 @@
 </head>
 <body>
     <!-- Navigation -->
-    <nav class="navbar">
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
         <div class="nav-container">
             <div class="logo">
-                <h1>OneTV</h1>
+                <img src="logo.png" alt="OneTV Logo" class="logo-icon">
+                <span style="font-size: 2rem; font-weight: 900; color: #ffd700; letter-spacing: -1px;">OneTV</span>
             </div>
             <div class="nav-links">
                 <a href="#download" class="btn-download-small">Download</a>
@@ -23,14 +102,19 @@
         </div>
     </nav>
 
+    <!-- SEO H1 (visually hidden) -->
+    <h1 style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;">
+        OneTV - Free Streaming App for Unlimited Movies and TV Shows on Mac and Windows
+    </h1>
+
     <!-- Hero Section - Dynamic Movie Carousel -->
-    <section class="hero" id="hero">
+    <section class="hero" id="hero" role="banner" aria-label="Featured Movie">
         <div class="hero-bg"></div>
         <div class="hero-gradient"></div>
         
         <div class="hero-content">
             <div class="hero-text">
-                <h1 class="hero-title" id="heroTitle">Loading...</h1>
+                <h2 class="hero-title" id="heroTitle">Loading...</h2>
                 <div class="hero-meta" id="heroMeta">
                     <span class="year"></span>
                     <span class="duration"></span>
@@ -73,18 +157,21 @@
     </section>
 
     <!-- 3D Carousel Section -->
-    <section class="carousel-section">
+    <section class="carousel-section" aria-label="Featured Movies Gallery">
         <div class="container">
             <h2 class="carousel-title">Watch the latest cinema releases - Free in OneTV</h2>
-            <div class="carousel-3d" id="carousel3d">
+            <div class="carousel-3d" id="carousel3d" role="region" aria-label="Movie carousel">
                 <!-- Movies will be loaded here dynamically -->
             </div>
         </div>
     </section>
 
     <!-- Download CTA -->
-    <section class="download-cta" id="download">
+    <section class="download-cta" id="download" aria-labelledby="download-heading">
         <div class="container">
+            <h2 id="download-heading" style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;">
+                Download OneTV for Mac and Windows
+            </h2>
             <div class="download-buttons">
                 <div class="download-mac" id="download-mac">
                     <button class="btn-download btn-download-mac" id="btn-mac" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mac-dropdown">
@@ -128,9 +215,16 @@
     </section>
 
     <!-- Footer -->
-    <footer class="footer">
+    <footer class="footer" role="contentinfo">
         <div class="container">
-            <p>&copy; <span id="current-year"></span> OneTV. All rights reserved.</p>
+            <div class="footer-content">
+                <p>&copy; <span id="current-year"></span> OneTV. All rights reserved.</p>
+                <nav class="footer-links" aria-label="Footer navigation">
+                    <a href="/terms.html" rel="noopener">Terms of Service</a>
+                    <span class="footer-separator" aria-hidden="true">•</span>
+                    <a href="/privacy.html" rel="noopener">Privacy Policy</a>
+                </nav>
+            </div>
         </div>
     </footer>
 

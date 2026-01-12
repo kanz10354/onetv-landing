@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneTV Control — Login</title>
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet" />
+    <link rel="stylesheet" href="/_/control/login.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="card">
+        <header class="head">
+          <div class="title">OneTV Control</div>
+          <div class="sub">Sign in to continue</div>
+        </header>
+
+        <form id="form" class="form">
+          <label class="field">
+            <span>Email</span>
+            <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="password" class="input" type="password" autocomplete="current-password" placeholder="Enter password" />
+          </label>
+
+          <button id="submit" class="btn btnPrimary" type="submit">Sign in</button>
+
+          <div id="msg" class="msg" hidden></div>
+        </form>
+
+        <footer class="foot">
+          <div class="footNote">
+            <a href="/_/control/forgot.html">Forgot password?</a>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script src="/_/control/login.js"></script>
+  </body>
+</html>
+

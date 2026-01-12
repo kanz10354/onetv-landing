@@ -1164,7 +1164,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Calculate worldwide totals
   const totalWorldwideOpens = opens365.totals.reduce((a, t) => a + (Number(t.count) || 0), 0);
   
-  // Fetch real active users (last hour's activity)
+  // Fetch real-time active users
   let activeNow = 0;
   try {
     const activeRes = await fetch('/admin/active-now', {
@@ -1185,7 +1185,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
 
   // Top row: Key business metrics (3 cards)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
-  grid.appendChild(kpiCard('Active in last hour', fmtNumber(activeNow), { kind: 'flat', text: 'App opens (last 60 min)' }));
+  grid.appendChild(kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' }));
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
 
   // Charts

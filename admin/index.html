@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneTV Admin</title>
+    <link rel="stylesheet" href="/admin/admin.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="brandTitle">OneTV Admin</div>
+          <div class="brandSub">Ads • Updates • Insights</div>
+        </div>
+        <div class="auth">
+          <input id="token" class="input" type="password" placeholder="Admin token" autocomplete="off" />
+          <button id="saveToken" class="btn">Save</button>
+          <button id="clearToken" class="btn btnGhost">Clear</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button class="tab isActive" data-tab="ads">Ads</button>
+        <button class="tab" data-tab="updates">Updates</button>
+        <button class="tab" data-tab="insights">Insights</button>
+      </nav>
+
+      <main class="card">
+        <div id="notice" class="notice" hidden></div>
+
+        <section id="tab-ads" class="panel">
+          <h2>Active Ad</h2>
+          <p class="muted">Only one ad can be active at a time. It will be delivered by <code>/config</code> and shown in-app (client controlled).</p>
+
+          <div class="grid">
+            <label class="field">
+              <span>ID</span>
+              <input id="ad_id" class="input" placeholder="e.g. promo_2026_01" />
+            </label>
+            <label class="field">
+              <span>Label</span>
+              <input id="ad_label" class="input" placeholder="Promotion" />
+            </label>
+            <label class="field span2">
+              <span>Title</span>
+              <input id="ad_title" class="input" placeholder="Short headline" />
+            </label>
+            <label class="field span2">
+              <span>Text</span>
+              <textarea id="ad_text" class="input" rows="3" placeholder="One or two sentences"></textarea>
+            </label>
+            <label class="field span2">
+              <span>Click URL (http/https)</span>
+              <input id="ad_click_url" class="input" placeholder="https://..." />
+            </label>
+            <label class="field span2">
+              <span>Image URL (optional)</span>
+              <input id="ad_image_url" class="input" placeholder="https://..." />
+            </label>
+            <label class="field">
+              <span>Targeting</span>
+              <select id="ad_targeting_mode" class="input">
+                <option value="global">Global</option>
+                <option value="countries">Countries</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Countries (comma-separated, optional)</span>
+              <input id="ad_target_countries" class="input" placeholder="US, CA, FR" />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="adRefresh" class="btn btnGhost">Refresh</button>
+            <button id="adDeactivate" class="btn btnDanger">Deactivate</button>
+            <button id="adSave" class="btn btnPrimary">Save as Active</button>
+          </div>
+
+          <h3 class="mt">Recent Ads</h3>
+          <div id="adsList" class="list"></div>
+        </section>
+
+        <section id="tab-updates" class="panel" hidden>
+          <h2>Update Rules</h2>
+          <p class="muted">Rules are filtered server-side by country and app version (semver). The client decides presentation/dismiss behavior.</p>
+
+          <div class="grid">
+            <label class="field">
+              <span>Version</span>
+              <input id="up_version" class="input" placeholder="1.2.3" />
+            </label>
+            <label class="field">
+              <span>Enabled</span>
+              <select id="up_enabled" class="input">
+                <option value="true">true</option>
+                <option value="false">false</option>
+              </select>
+            </label>
+            <label class="field span2">
+              <span>Title</span>
+              <input id="up_title" class="input" placeholder="Update available" />
+            </label>
+            <label class="field span2">
+              <span>Text</span>
+              <textarea id="up_text" class="input" rows="3" placeholder="What changed / what to do"></textarea>
+            </label>
+            <label class="field span2">
+              <span>Click URL (optional)</span>
+              <input id="up_click_url" class="input" placeholder="https://..." />
+            </label>
+            <label class="field">
+              <span>Label</span>
+              <input id="up_label" class="input" placeholder="Update" />
+            </label>
+            <label class="field">
+              <span>Targeting</span>
+              <select id="up_targeting_mode" class="input">
+                <option value="global">Global</option>
+                <option value="countries">Countries</option>
+              </select>
+            </label>
+            <label class="field span2">
+              <span>Countries (comma-separated, optional)</span>
+              <input id="up_target_countries" class="input" placeholder="US, CA, FR" />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="upRefresh" class="btn btnGhost">Refresh</button>
+            <button id="upCreate" class="btn btnPrimary">Create Rule</button>
+          </div>
+
+          <h3 class="mt">Existing Rules</h3>
+          <div id="updatesList" class="list"></div>
+        </section>
+
+        <section id="tab-insights" class="panel" hidden>
+          <h2>Insights (Aggregated Only)</h2>
+          <p class="muted">These are totals from <code>event_agg_daily</code> / <code>event_agg_hourly</code>. No raw events, no identifiers.</p>
+
+          <div class="grid">
+            <label class="field">
+              <span>Granularity</span>
+              <select id="in_granularity" class="input">
+                <option value="daily">daily</option>
+                <option value="hourly">hourly</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Days</span>
+              <input id="in_days" class="input" type="number" min="1" max="180" value="30" />
+            </label>
+            <label class="field">
+              <span>Country (optional)</span>
+              <input id="in_country" class="input" placeholder="MA" />
+            </label>
+            <label class="field">
+              <span>Event type (optional)</span>
+              <input id="in_event_type" class="input" placeholder="app_open" />
+            </label>
+            <label class="field">
+              <span>Ref type (optional)</span>
+              <input id="in_ref_type" class="input" placeholder="none / ad / update" />
+            </label>
+            <label class="field">
+              <span>Ref id (optional)</span>
+              <input id="in_ref_id" class="input" placeholder="promo_..." />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="inRefresh" class="btn btnPrimary">Refresh</button>
+          </div>
+
+          <h3 class="mt">Totals</h3>
+          <pre id="insightsTotals" class="pre"></pre>
+          <h3 class="mt">Rows</h3>
+          <pre id="insightsRows" class="pre"></pre>
+        </section>
+      </main>
+    </div>
+
+    <script src="/admin/admin.js"></script>
+  </body>
+</html>
+

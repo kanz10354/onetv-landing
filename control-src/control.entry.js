@@ -6,25 +6,6 @@ import { ImageCropEditor } from './ImageCropEditor.js';
 
 function $(id) { return document.getElementById(id); }
 
-// #region agent log
-try {
-  const scripts = Array.from(document.querySelectorAll('script')).map((s) => s.src).filter(Boolean);
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      location: 'control.entry.js:BOOT',
-      message: 'Control bundle loaded',
-      data: { buildId: 'control-2026-01-12-1', href: String(window.location.href), scripts },
-      timestamp: Date.now(),
-      sessionId: 'debug-session',
-      runId: 'bundle-test',
-      hypothesisId: 'CACHE1'
-    })
-  }).catch(() => {});
-} catch (_) {}
-// #endregion
-
 function fmtNumber(n) {
   const v = Number(n || 0);
   if (!Number.isFinite(v)) return '0';
@@ -34,9 +15,6 @@ function fmtNumber(n) {
 function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
 function toast(kind, title, text, timeoutMs = 2800) {
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:17',message:'Toast called',data:{kind,title,text},timestamp:Date.now(),sessionId:'debug-session',runId:'toast-test',hypothesisId:'T1'})}).catch(()=>{});
-  // #endregion
   let host = $('toastHost');
   if (!host) {
     // Some deployments accidentally load the control bundle into a page missing the toast host.
@@ -47,9 +25,6 @@ function toast(kind, title, text, timeoutMs = 2800) {
       host.className = 'toastHost';
       host.setAttribute('aria-live', 'polite');
       document.body.appendChild(host);
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:TOAST_HOST',message:'toastHost missing; created fallback host',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'toast-test',hypothesisId:'T2'})}).catch(()=>{});
-      // #endregion
     } catch (_) {
       // If we can’t create the host, at least fall back to an alert so the admin gets feedback.
       try { alert(`${title || 'Notice'}\n\n${text || ''}`); } catch (_) {}
@@ -107,9 +82,6 @@ async function assertAuthed() {
   try {
     await fetch('/admin/state', { method: 'GET', headers: { Accept: 'application/json', 'Cache-Control': 'no-store' } })
       .then(async (r) => {
-        // #region agent log
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:67',message:'Auth check response',data:{status:r.status,ok:r.ok},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'D2'})}).catch(()=>{});
-        // #endregion
         if (r.status === 401) throw new Error('unauthorized');
         if (!r.ok) throw new Error('unhealthy');
         return r;
@@ -1082,9 +1054,6 @@ function renderAdEditor(body, initial, onSaved) {
   save.textContent = '💾 Save Ad';
   save.style.flex = '1';
   save.addEventListener('click', async () => {
-    // #region agent log
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:983',message:'Save button clicked',data:{hasTitle:!!state.title,hasText:!!state.text,hasUrl:!!state.click_url},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
     // Explicit validation with clear messages (use toast so it feels native, not annoying).
     const title = String(state.title || '').trim();
     const text = String(state.text || '').trim();
@@ -1111,29 +1080,14 @@ function renderAdEditor(body, initial, onSaved) {
         target_countries: state.target_countries,
         active: false  // Don't activate on save
       };
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1069',message:'Calling API with payload',data:{click_url:payload.click_url,click_url_length:payload.click_url.length,starts_with_http:payload.click_url.startsWith('http'),title:payload.title,hasImage:!!payload.image_url},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H2'})}).catch(()=>{});
-      // #endregion
       await apiJson('/admin/ad', { method: 'PUT', body: JSON.stringify(payload) });
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1012',message:'API success',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H2'})}).catch(()=>{});
-      // #endregion
       toast('ok', 'Saved!', 'Click "Activate" to show it to users');
       closeDrawer();
       onSaved && onSaved();
     } catch (e) {
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1082',message:'Caught error',data:{errorMessage:e.message,errorStatus:e.status,messageType:typeof e.message,checkResult:e.message==='invalid_click_url'},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
-      // #endregion
       if (e.message === 'invalid_click_url') {
-        // #region agent log
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1086',message:'Invalid URL branch',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
-        // #endregion
         toast('err', 'Invalid URL', 'Link must start with http:// or https://');
       } else {
-        // #region agent log
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1091',message:'Generic error branch',data:{message:e.message},timestamp:Date.now(),sessionId:'debug-session',runId:'save-test',hypothesisId:'H3'})}).catch(()=>{});
-        // #endregion
         toast('err', 'Failed to save', e.message || 'Try again');
       }
     } finally {
@@ -1284,25 +1238,13 @@ async function renderAds(root) {
     deleteAllBtn.textContent = '🗑️ Delete All';
     deleteAllBtn.addEventListener('click', async () => {
       if (!confirm(`Delete all ${allAds.length} saved ads? This cannot be undone.`)) return;
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1229',message:'Delete All clicked',data:{totalAds:allAds.length,adIds:allAds.map(a=>a.id)},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       try {
         for (const ad of allAds) {
-          // #region agent log
-          fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1232',message:'Deleting individual ad',data:{adId:ad.id,title:ad.title,hasImageUrl:!!ad.image_url,imageUrlLength:ad.image_url?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
-          // #endregion
           await apiJson(`/admin/ad?id=${encodeURIComponent(ad.id)}`, { method: 'DELETE' });
-          // #region agent log
-          fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1234',message:'Ad deleted successfully',data:{adId:ad.id},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
-          // #endregion
         }
         toast('ok', 'All ads deleted', `${allAds.length} ads removed`);
         await renderRoute('ads');
       } catch (err) {
-        // #region agent log
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1237',message:'Delete failed with error',data:{error:err.message,errorStack:err.stack},timestamp:Date.now(),sessionId:'debug-session',runId:'delete-test',hypothesisId:'C'})}).catch(()=>{});
-        // #endregion
         toast('err', 'Delete failed', 'Some ads could not be deleted');
       }
     });
@@ -1849,9 +1791,6 @@ async function renderRoute(route) {
   
   // Generate unique token for this render
   const myToken = ++currentRenderToken;
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1410',message:'Route render started',data:{route:route,renderToken:myToken},timestamp:Date.now(),sessionId:'debug-session',runId:'route-test',hypothesisId:'H1'})}).catch(()=>{});
-  // #endregion
   
   setActiveNav(route);
   setTopbar(route);
@@ -1870,9 +1809,6 @@ async function renderRoute(route) {
   else await renderDashboard(root, rangeDays);
 
   // Check if we're still the current route
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:1432',message:'Route render finished',data:{route:route,renderToken:myToken,currentToken:currentRenderToken,isStale:myToken!==currentRenderToken},timestamp:Date.now(),sessionId:'debug-session',runId:'route-test',hypothesisId:'H2'})}).catch(()=>{});
-  // #endregion
   
   if (myToken !== currentRenderToken) {
     // User already navigated away - discard this render
@@ -1918,14 +1854,8 @@ async function boot() {
 }
 
 async function logout() {
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:49',message:'Logout initiated',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'B3'})}).catch(()=>{});
-  // #endregion
   try {
     await apiJson('/admin/logout', { method: 'POST', body: JSON.stringify({}) });
-    // #region agent log
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:53',message:'Logout API success',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'B2'})}).catch(()=>{});
-    // #endregion
     // Clear any client state
     window.location.href = '/_/control/login.html';
   } catch (_) {

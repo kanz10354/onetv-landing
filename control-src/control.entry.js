@@ -157,7 +157,7 @@ function kpiCard(label, valueStr, trend) {
   // Small muted title at top
   const tt = createEl('div');
   tt.textContent = label;
-  tt.style.cssText = 'font-size:13px; font-weight:500; color:rgba(255,255,255,0.5); letter-spacing:0.03em; text-transform:uppercase; margin-bottom:20px;';
+  tt.style.cssText = 'font-size:13px; font-weight:500; color:rgba(255,255,255,0.5); letter-spacing:0.03em; text-transform:uppercase;';
   c.appendChild(tt);
 
   // Huge centered value
@@ -166,21 +166,24 @@ function kpiCard(label, valueStr, trend) {
   val.style.cssText = 'font-size:64px; font-weight:700; line-height:1; color:#fff; letter-spacing:-0.03em;';
   c.appendChild(val);
   
-  // Add trend indicator as a small badge below number (only if meaningful)
-  if (trend && trend.kind !== 'none') {
+  // Add info/trend badge in bottom-right corner
+  if (trend && trend.kind !== 'none' && trend.text) {
     const badge = createEl('div');
-    badge.textContent = trend.text || '—';
-    badge.style.cssText = 'font-size:11px; font-weight:600; margin-top:12px; padding:4px 12px; border-radius:12px; letter-spacing:0.02em;';
+    badge.textContent = trend.text;
+    badge.style.cssText = 'position:absolute; bottom:14px; right:14px; font-size:10px; font-weight:500; padding:5px 10px; border-radius:8px; letter-spacing:0.01em; white-space:nowrap;';
     
     if (trend.kind === 'flat') {
-      badge.style.background = 'rgba(156, 163, 175, 0.12)';
-      badge.style.color = '#9ca3af';
+      badge.style.background = 'rgba(255, 255, 255, 0.06)';
+      badge.style.color = 'rgba(255,255,255,0.4)';
+      badge.style.fontWeight = '400';
     } else if (trend.kind === 'up') {
-      badge.style.background = 'rgba(74, 222, 128, 0.12)';
+      badge.style.background = 'rgba(74, 222, 128, 0.15)';
       badge.style.color = '#4ade80';
+      badge.style.fontWeight = '600';
     } else if (trend.kind === 'down') {
-      badge.style.background = 'rgba(248, 113, 113, 0.12)';
+      badge.style.background = 'rgba(248, 113, 113, 0.15)';
       badge.style.color = '#f87171';
+      badge.style.fontWeight = '600';
     }
     
     c.appendChild(badge);

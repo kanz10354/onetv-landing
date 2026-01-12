@@ -1185,7 +1185,8 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
 
   // Top row: Key business metrics (3 cards)
-  grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
+  // NOTE: This is NOT unique users (we don't track users/devices). It's total opens (all-time window we queried).
+  grid.appendChild(kpiCard('All-time app opens', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'Total opens' }));
   const activeCard = kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' });
   const activeValueEl = activeCard.querySelector('[data-kpi-value]');
   grid.appendChild(activeCard);
@@ -1223,7 +1224,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Header with "See more" button
   const countriesHeader = createEl('div', 'cardHeader');
   const countriesHeaderInfo = createEl('div');
-  countriesHeaderInfo.innerHTML = `<div class="cardTitle">Top countries</div><div class="cardSub">Users by country (last ${rangeDays} days)</div>`;
+  countriesHeaderInfo.innerHTML = `<div class="cardTitle">Top countries</div><div class="cardSub">App opens by country (last ${rangeDays} days)</div>`;
   countriesHeader.appendChild(countriesHeaderInfo);
   
   const seeMoreBtn = createEl('button', 'btn btnGhost');

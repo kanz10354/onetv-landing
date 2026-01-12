@@ -3,6 +3,15 @@ const { normalizeSemver } = require('./_lib/semver');
 const { getAggStore } = require('./_lib/eventAggStore');
 const { markSessionActive, markSessionInactive } = require('./_lib/sessionStore');
 
+// #region agent log
+const __DBG_ENDPOINT = 'http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce';
+async function __dbg(payload) {
+  try {
+    await fetch(__DBG_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+  } catch (_) {}
+}
+// #endregion
+
 const EVENT_TYPES = new Set(['app_open', 'app_close', 'ad_shown', 'ad_clicked', 'update_shown', 'update_clicked']);
 
 function getCountryFromContext(event, context) {
@@ -45,6 +54,17 @@ exports.handler = async (event, context) => {
 
   const event_type = String(body?.event_type || '').trim();
   if (!EVENT_TYPES.has(event_type)) return json(400, { error: 'invalid_event_type' });
+  // #region agent log
+  await __dbg({
+    sessionId: 'debug-session',
+    runId: 'active-now-pre',
+    hypothesisId: 'H3_event_ingest',
+    location: 'api/event.js:handler',
+    message: 'event received',
+    data: { event_type, has_session_id: Boolean(String(body?.session_id || '').trim()) },
+    timestamp: Date.now(),
+  });
+  // #endregion
 
   const appVersionHeader = event?.headers?.['x-onetv-app-version'] || event?.headers?.['X-ONETV-App-Version'];
   const app_version_raw = String(body?.app_version || appVersionHeader || '').trim();
@@ -109,6 +129,17 @@ exports.handler = async (event, context) => {
       } else if (event_type === 'app_close') {
         await markSessionInactive(session_id);
       }
+      // #region agent log
+      await __dbg({
+        sessionId: 'debug-session',
+        runId: 'active-now-pre',
+        hypothesisId: 'H3_event_ingest',
+        location: 'api/event.js:session',
+        message: 'session updated',
+        data: { event_type, session_id_prefix: session_id.slice(0, 8), country, app_version },
+        timestamp: Date.now(),
+      });
+      // #endregion
     } catch (e) {
       try { console.error('[ONETV][event] session tracking failed', String(e?.code || ''), String(e?.message || '').slice(0, 160)); } catch (_) {}
     }

@@ -1170,12 +1170,21 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     const activeRes = await fetch('/admin/active-now', {
       headers: { 'Accept': 'application/json' }
     });
+    // #region agent log
+    try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'active-now-pre',hypothesisId:'H1_frontend_fetch',location:'control.entry.js:dashboard(active-now fetch)',message:'/admin/active-now fetch completed',data:{status:activeRes?.status||null,ok:Boolean(activeRes?.ok),url:String(activeRes?.url||'')},timestamp:Date.now()})}).catch(()=>{});}catch(_){}
+    // #endregion
     if (activeRes.ok) {
       const activeData = await activeRes.json();
       activeNow = activeData.active_count || 0;
+      // #region agent log
+      try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'active-now-pre',hypothesisId:'H1_frontend_fetch',location:'control.entry.js:dashboard(active-now parse)',message:'/admin/active-now payload parsed',data:{active_count:activeData?.active_count??null,period:String(activeData?.period||''),keys:Object.keys(activeData||{})},timestamp:Date.now()})}).catch(()=>{});}catch(_){}
+      // #endregion
     }
   } catch (e) {
     console.warn('[Dashboard] Failed to fetch active-now:', e);
+    // #region agent log
+    try{fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'active-now-pre',hypothesisId:'H1_frontend_fetch',location:'control.entry.js:dashboard(active-now error)',message:'/admin/active-now fetch threw',data:{err:String(e?.message||e||'').slice(0,180)},timestamp:Date.now()})}).catch(()=>{});}catch(_){}
+    // #endregion
   }
 
   // Calculate CTR

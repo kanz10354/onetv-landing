@@ -291,22 +291,24 @@ function renderGaugeChart(container, percentage, { label = 'CTR', subtitle = '' 
   progressCircle.setAttribute('transform', `rotate(-90 ${centerX} ${centerY})`);
   svg.appendChild(progressCircle);
   
-  // Center text - percentage
+  // Center text - percentage (perfectly centered)
   const pctText = svgEl('text');
   pctText.setAttribute('x', String(centerX));
-  pctText.setAttribute('y', String(centerY - 8));
+  pctText.setAttribute('y', String(centerY));
   pctText.setAttribute('text-anchor', 'middle');
+  pctText.setAttribute('dominant-baseline', 'middle'); // Perfect vertical centering
   pctText.setAttribute('fill', '#f5c518');
-  pctText.setAttribute('font-size', String(size * 0.15));
+  pctText.setAttribute('font-size', String(size * 0.18));
   pctText.setAttribute('font-weight', '700');
   pctText.textContent = `${pct.toFixed(1)}%`;
   svg.appendChild(pctText);
   
-  // Center text - label
+  // Center text - label (below percentage)
   const labelText = svgEl('text');
   labelText.setAttribute('x', String(centerX));
-  labelText.setAttribute('y', String(centerY + 16));
+  labelText.setAttribute('y', String(centerY + size * 0.12));
   labelText.setAttribute('text-anchor', 'middle');
+  labelText.setAttribute('dominant-baseline', 'middle');
   labelText.setAttribute('fill', 'var(--muted, #aaa)');
   labelText.setAttribute('font-size', String(size * 0.08));
   labelText.setAttribute('font-weight', '600');
@@ -815,23 +817,11 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
 
-  // Top row: Key business metrics
+  // Top row: Key business metrics (4 cards only)
   grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
   grid.appendChild(kpiCard('Active now (est.)', fmtNumber(estimatedActiveNow), { kind: 'flat', text: 'Based on today\'s activity' }));
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
   grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
-  
-  // CTR as a circular gauge chart
-  const ctrCard = createEl('div', 'card kpi');
-  ctrCard.innerHTML = `<div class="kpiLabel">Click-through rate</div>`;
-  const ctrCanvas = createEl('div');
-  ctrCanvas.style.cssText = 'display:flex; align-items:center; justify-content:center; padding:20px 0;';
-  ctrCard.appendChild(ctrCanvas);
-  const ctrSubtitle = createEl('div');
-  ctrSubtitle.style.cssText = 'text-align:center; font-size:12px; color:var(--muted); padding:0 12px 12px;';
-  ctrSubtitle.textContent = `${fmtNumber(totalClicks)} clicks / ${fmtNumber(totalShown)} impressions`;
-  ctrCard.appendChild(ctrSubtitle);
-  grid.appendChild(ctrCard);
 
   // Charts
   const opensCard = createEl('div', 'card chart');
@@ -852,6 +842,18 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const adsCanvas = createEl('div', 'chartCanvas');
   adsCard.appendChild(adsCanvas);
   grid.appendChild(adsCard);
+  
+  // CTR as a circular gauge chart (positioned to the right of Ad performance)
+  const ctrCard = createEl('div', 'card chart half');
+  ctrCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Click-through rate</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
+  const ctrCanvas = createEl('div');
+  ctrCanvas.style.cssText = 'display:flex; align-items:center; justify-content:center; padding:30px 20px;';
+  ctrCard.appendChild(ctrCanvas);
+  const ctrSubtitle = createEl('div');
+  ctrSubtitle.style.cssText = 'text-align:center; font-size:12px; color:var(--muted); padding:0 12px 16px;';
+  ctrSubtitle.textContent = `${fmtNumber(totalClicks)} clicks / ${fmtNumber(totalShown)} impressions`;
+  ctrCard.appendChild(ctrSubtitle);
+  grid.appendChild(ctrCard);
 
   root.appendChild(grid);
 

@@ -28,6 +28,33 @@ function __dbg(payload) {
 }
 // #endregion
 
+let __updatesInited = false;
+async function ensureUpdatesTable() {
+  if (__updatesInited) return;
+  await query(
+    `
+    CREATE TABLE IF NOT EXISTS public.onetv_update_rules (
+      id BIGSERIAL PRIMARY KEY,
+      version TEXT NOT NULL,
+      enabled BOOLEAN NOT NULL DEFAULT true,
+      title TEXT NOT NULL,
+      text TEXT NOT NULL,
+      click_url TEXT,
+      label TEXT NOT NULL DEFAULT 'Update',
+      targeting_mode TEXT NOT NULL DEFAULT 'global',
+      target_countries TEXT[] NOT NULL DEFAULT '{}'::text[],
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_onetv_update_rules_updated_at
+      ON public.onetv_update_rules(updated_at DESC);
+  `,
+    []
+  );
+  __updatesInited = true;
+}
+
 function normalizeCountryList(list) {
   const arr = Array.isArray(list) ? list : [];
   const out = [];
@@ -97,6 +124,12 @@ exports.handler = async (event) => {
 
   if (event.httpMethod === 'OPTIONS') return noContent(200, ADMIN_SECURITY_HEADERS);
 
+  try {
+    await ensureUpdatesTable();
+  } catch (_) {
+    // Best-effort: if schema init fails, downstream will return a JSON error (not 502).
+  }
+
   if (event.httpMethod === 'GET') {
     // #region agent log
     __dbg({
@@ -139,7 +172,11 @@ exports.handler = async (event) => {
         timestamp: Date.now()
       });
       // #endregion
-      throw e;
+      return json(
+        500,
+        { error: 'server_error', code: String(e?.code || ''), message: String(e?.message || '').slice(0, 160) },
+        ADMIN_SECURITY_HEADERS
+      );
     }
   }
 
@@ -200,6 +237,6 @@ exports.handler = async (event) => {
     return json(200, { ok: true }, ADMIN_SECURITY_HEADERS);
   }
 
-  return json(405, { error: 'method_not_allowed' });
+  return json(405, { error: 'method_not_allowed' }, ADMIN_SECURITY_HEADERS);
 };
 

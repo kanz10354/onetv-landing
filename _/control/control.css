@@ -247,7 +247,7 @@ body {
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 12px;
+  gap: 20px;
 }
 .card {
   border: 1px solid var(--stroke);
@@ -261,11 +261,8 @@ body {
 .cardSub { margin-top: 4px; font-size: 12px; color: var(--muted); }
 
 /* KPI */
-.kpi { grid-column: span 12; padding: 16px; }
+.kpi { grid-column: span 12; }
 @media (min-width: 920px) { .kpi { grid-column: span 4; } }
-@media (min-width: 1160px) { .kpi { grid-column: span 3; } }
-.kpiValue { font-size: 30px; font-weight: 860; letter-spacing: 0.4px; margin-top: 8px; }
-.kpiMeta { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .trend {
   font-size: 12px;
   padding: 4px 10px;

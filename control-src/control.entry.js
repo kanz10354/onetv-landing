@@ -152,36 +152,44 @@ function card(title, sub) {
 
 function kpiCard(label, valueStr, trend) {
   const c = createEl('div', 'card kpi');
-  const head = createEl('div', 'cardHeader');
-  const left = createEl('div');
-  const tt = createEl('div', 'cardTitle');
+  c.style.cssText = 'padding:28px 32px; display:flex; flex-direction:column; gap:16px; min-height:140px; position:relative;';
+  
+  // Title with trend badge inline
+  const titleRow = createEl('div');
+  titleRow.style.cssText = 'display:flex; align-items:center; gap:10px;';
+  
+  const tt = createEl('div');
   tt.textContent = label;
-  left.appendChild(tt);
-  head.appendChild(left);
-  c.appendChild(head);
-
-  const val = createEl('div', 'kpiValue');
-  val.textContent = valueStr;
-  c.appendChild(val);
-
-  // Only show comparison if there's meaningful trend data
+  tt.style.cssText = 'font-size:14px; font-weight:500; color:rgba(255,255,255,0.65); letter-spacing:0.01em;';
+  titleRow.appendChild(tt);
+  
+  // Add trend badge next to title if meaningful
   if (trend && trend.kind !== 'none') {
-    const meta = createEl('div', 'kpiMeta');
-    const hint = createEl('div');
-    hint.style.color = 'var(--muted)';
-    hint.style.fontSize = '12px';
-    hint.textContent = 'Compared to previous period';
-
-    const chip = createEl('div', 'trend');
-    if (trend.kind === 'flat') chip.classList.add('trendFlat');
-    if (trend.kind === 'up') chip.classList.add('trendUp');
-    if (trend.kind === 'down') chip.classList.add('trendDown');
+    const chip = createEl('div');
     chip.textContent = trend.text || '—';
-
-    meta.appendChild(hint);
-    meta.appendChild(chip);
-    c.appendChild(meta);
+    chip.style.cssText = 'font-size:12px; font-weight:600; padding:4px 10px; border-radius:12px; letter-spacing:0.02em;';
+    
+    if (trend.kind === 'flat') {
+      chip.style.background = 'rgba(156, 163, 175, 0.12)';
+      chip.style.color = '#9ca3af';
+    } else if (trend.kind === 'up') {
+      chip.style.background = 'rgba(74, 222, 128, 0.12)';
+      chip.style.color = '#4ade80';
+    } else if (trend.kind === 'down') {
+      chip.style.background = 'rgba(248, 113, 113, 0.12)';
+      chip.style.color = '#f87171';
+    }
+    
+    titleRow.appendChild(chip);
   }
+  
+  c.appendChild(titleRow);
+
+  // Large value
+  const val = createEl('div');
+  val.textContent = valueStr;
+  val.style.cssText = 'font-size:48px; font-weight:700; line-height:1; color:#fff; letter-spacing:-0.02em;';
+  c.appendChild(val);
   
   return c;
 }

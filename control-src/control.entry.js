@@ -252,9 +252,18 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
 
 function renderBarChart(container, items) {
   container.innerHTML = '';
+  if (!items || items.length === 0) {
+    const msg = createEl('div');
+    msg.style.cssText = 'padding:40px; text-align:center; color:var(--muted); font-size:14px;';
+    msg.textContent = 'No data yet';
+    container.appendChild(msg);
+    return;
+  }
+  
   const w = container.clientWidth || 640;
   const h = container.clientHeight || 220;
   const pad = 12;
+  const bottomPad = 40; // Extra space for labels
   const svg = svgEl('svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('width', '100%');
@@ -263,40 +272,80 @@ function renderBarChart(container, items) {
   const vals = items.map(i => Number(i.value || 0));
   const max = Math.max(1, ...vals);
   const n = Math.max(1, items.length);
-  const gap = 8;
+  const gap = Math.max(8, (w - pad * 2) * 0.02);
   const barW = (w - pad * 2 - gap * (n - 1)) / n;
 
   const axis = svgEl('path');
-  axis.setAttribute('d', `M ${pad} ${h - pad} H ${w - pad}`);
+  axis.setAttribute('d', `M ${pad} ${h - bottomPad} H ${w - pad}`);
   axis.setAttribute('stroke', 'rgba(255,255,255,0.14)');
   axis.setAttribute('stroke-width', '1');
   svg.appendChild(axis);
 
   for (let i = 0; i < items.length; i++) {
     const v = Number(items[i].value || 0);
-    const bh = (v / max) * (h - pad * 2);
+    const bh = (v / max) * (h - pad - bottomPad);
     const x = pad + i * (barW + gap);
-    const y = (h - pad) - bh;
+    const y = (h - bottomPad) - bh;
+    
     const rect = svgEl('rect');
     rect.setAttribute('x', String(x));
     rect.setAttribute('y', String(y));
     rect.setAttribute('width', String(barW));
     rect.setAttribute('height', String(bh));
-    rect.setAttribute('rx', '10');
+    rect.setAttribute('rx', '8');
+    
     // Theme accent
-    let fill = 'rgba(167,139,250,0.35)';
-    let stroke = 'rgba(167,139,250,0.28)';
+    let fill = 'rgba(245, 197, 24, 0.5)'; // Yellow theme
+    let stroke = 'rgba(245, 197, 24, 0.9)';
     try {
       const css = getComputedStyle(document.documentElement);
-      const v = String(css.getPropertyValue('--primary') || '').trim();
-      if (v) {
-        // Use the solid color for stroke and a low-alpha for fill via CSSColor with rgba fallback.
-        stroke = v;
+      const primaryVal = String(css.getPropertyValue('--primary') || '').trim();
+      if (primaryVal) {
+        stroke = primaryVal;
+        fill = primaryVal + '80'; // Add alpha for semi-transparent fill
       }
     } catch (_) {}
     rect.setAttribute('fill', fill);
     rect.setAttribute('stroke', stroke);
+    rect.setAttribute('stroke-width', '2');
     svg.appendChild(rect);
+    
+    // Value label on top of bar
+    if (bh > 20) {
+      const valText = svgEl('text');
+      valText.setAttribute('x', String(x + barW / 2));
+      valText.setAttribute('y', String(y - 6));
+      valText.setAttribute('text-anchor', 'middle');
+      valText.setAttribute('fill', 'var(--text, #fff)');
+      valText.setAttribute('font-size', '12');
+      valText.setAttribute('font-weight', '600');
+      valText.textContent = fmtNumber(v);
+      svg.appendChild(valText);
+    }
+    
+    // Label below bar
+    const label = svgEl('text');
+    label.setAttribute('x', String(x + barW / 2));
+    label.setAttribute('y', String(h - bottomPad + 16));
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('fill', 'var(--muted, #aaa)');
+    label.setAttribute('font-size', '11');
+    label.setAttribute('font-weight', '500');
+    const labelText = String(items[i].label || '').substring(0, 8);
+    label.textContent = labelText;
+    svg.appendChild(label);
+    
+    // Percentage below label (if total provided)
+    if (items[i].percent !== undefined) {
+      const pctText = svgEl('text');
+      pctText.setAttribute('x', String(x + barW / 2));
+      pctText.setAttribute('y', String(h - bottomPad + 28));
+      pctText.setAttribute('text-anchor', 'middle');
+      pctText.setAttribute('fill', 'var(--muted2, #888)');
+      pctText.setAttribute('font-size', '10');
+      pctText.textContent = `${items[i].percent}%`;
+      svg.appendChild(pctText);
+    }
   }
 
   container.appendChild(svg);
@@ -441,14 +490,23 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
   body.appendChild(wrap);
 }
 
-async function fetchInsightsDaily(days, eventType, { country, refType, refId } = {}) {
+async function fetchInsightsDaily(days, eventType, refIdOrOptions) {
   const qs = new URLSearchParams();
   qs.set('granularity', 'daily');
   qs.set('days', String(days));
-  if (country) qs.set('country', country);
   if (eventType) qs.set('event_type', eventType);
-  if (refType) qs.set('ref_type', refType);
-  if (refId) qs.set('ref_id', refId);
+  
+  // Support both refId (string) or options object
+  if (typeof refIdOrOptions === 'string') {
+    qs.set('ref_type', 'ad');
+    qs.set('ref_id', refIdOrOptions);
+  } else if (refIdOrOptions && typeof refIdOrOptions === 'object') {
+    const { country, refType, refId } = refIdOrOptions;
+    if (country) qs.set('country', country);
+    if (refType) qs.set('ref_type', refType);
+    if (refId) qs.set('ref_id', refId);
+  }
+  
   return await apiJson(`/admin/insights?${qs.toString()}`, { method: 'GET' });
 }
 
@@ -490,15 +548,58 @@ function topCountries(rows, limit = 6) {
   return arr.slice(0, limit);
 }
 
-async function renderDashboard(root, rangeDays) {
+async function renderDashboard(root, rangeDays, selectedAdId = null) {
   root.innerHTML = '';
+  
+  // Header with ad filter
+  const header = createEl('div');
+  header.style.cssText = 'margin-bottom:24px; display:flex; align-items:center; justify-content:space-between;';
+  
+  const title = createEl('div');
+  title.style.cssText = 'font-size:18px; font-weight:700;';
+  title.textContent = selectedAdId ? 'Ad Performance' : 'Global Performance';
+  header.appendChild(title);
+  
+  const filterWrap = createEl('div');
+  filterWrap.style.cssText = 'display:flex; align-items:center; gap:12px;';
+  
+  const filterLabel = createEl('div');
+  filterLabel.style.cssText = 'font-size:13px; color:var(--muted);';
+  filterLabel.textContent = 'Filter by ad:';
+  filterWrap.appendChild(filterLabel);
+  
+  const adSelect = createEl('select', 'select');
+  adSelect.style.minWidth = '200px';
+  adSelect.innerHTML = '<option value="">All ads (global)</option>';
+  adSelect.addEventListener('change', async () => {
+    const val = adSelect.value;
+    await renderRoute('dashboard', val || null);
+  });
+  filterWrap.appendChild(adSelect);
+  
+  header.appendChild(filterWrap);
+  root.appendChild(header);
+
+  // Fetch ads for the filter dropdown
+  try {
+    const adsResp = await apiJson('/admin/ad', { method: 'GET' });
+    const allAds = Array.isArray(adsResp.ads) ? adsResp.ads : [];
+    for (const ad of allAds) {
+      const opt = document.createElement('option');
+      opt.value = ad.id;
+      opt.textContent = ad.title || ad.id;
+      if (selectedAdId && ad.id === selectedAdId) opt.selected = true;
+      adSelect.appendChild(opt);
+    }
+  } catch (_) {}
+
   const grid = createEl('div', 'grid');
 
   // KPIs (use daily totals, compare today vs yesterday)
   const [opens30, adShown30, adClick30, updateShown30] = await Promise.all([
-    fetchInsightsDaily(rangeDays, 'app_open'),
-    fetchInsightsDaily(rangeDays, 'ad_shown'),
-    fetchInsightsDaily(rangeDays, 'ad_clicked'),
+    fetchInsightsDaily(rangeDays, 'app_open', selectedAdId),
+    fetchInsightsDaily(rangeDays, 'ad_shown', selectedAdId),
+    fetchInsightsDaily(rangeDays, 'ad_clicked', selectedAdId),
     fetchInsightsDaily(rangeDays, 'update_shown')
   ]);
 
@@ -522,6 +623,11 @@ async function renderDashboard(root, rangeDays) {
   const todayUpdShown = seriesUpdShown[todayIdx]?.y || 0;
   const ydayUpdShown = seriesUpdShown[todayIdx - 1]?.y || 0;
 
+  // Calculate CTR
+  const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
+  const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
+  const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
+
   // "Active users today": we do not collect unique users; show an estimated metric derived from opens.
   const activeUsersEst = todayOpens;
   const ydayActiveUsersEst = ydayOpens;
@@ -530,7 +636,7 @@ async function renderDashboard(root, rangeDays) {
   grid.appendChild(kpiCard('App opens today', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
   grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
   grid.appendChild(kpiCard('Ad clicks', fmtNumber(todayAdClick), trendFrom(todayAdClick, ydayAdClick)));
-  grid.appendChild(kpiCard('Update prompts shown', fmtNumber(todayUpdShown), trendFrom(todayUpdShown, ydayUpdShown)));
+  grid.appendChild(kpiCard('Click-through rate (CTR)', `${ctr}%`, { kind: 'flat', text: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` }));
 
   // Charts
   const opensCard = createEl('div', 'card chart');
@@ -546,7 +652,7 @@ async function renderDashboard(root, rangeDays) {
   grid.appendChild(countriesCard);
 
   const adsCard = createEl('div', 'card chart half');
-  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ads</div><div class="cardSub">Impressions vs clicks</div></div></div>`;
+  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance</div><div class="cardSub">Impressions vs clicks</div></div></div>`;
   const adsCanvas = createEl('div', 'chartCanvas');
   adsCard.appendChild(adsCanvas);
   grid.appendChild(adsCard);
@@ -556,14 +662,18 @@ async function renderDashboard(root, rangeDays) {
   // Render charts after layout
   requestAnimationFrame(() => {
     renderLineChart(opensCanvas, seriesOpens);
-    const top = topCountries(opens30.rows, 6);
-    renderBarChart(countriesCanvas, top);
+    const topC = topCountries(opens30.rows, 6);
+    const total = topC.reduce((a, c) => a + c.value, 0);
+    const topWithPct = topC.map(c => ({ label: c.label, value: c.value, percent: total > 0 ? Math.round((c.value / total) * 100) : 0 }));
+    renderBarChart(countriesCanvas, topWithPct);
     renderBarChart(adsCanvas, [
-      { label: 'Impressions', value: seriesAdShown.reduce((a, p) => a + p.y, 0) },
-      { label: 'Clicks', value: seriesAdClick.reduce((a, p) => a + p.y, 0) }
+      { label: 'Impressions', value: totalShown },
+      { label: 'Clicks', value: totalClicks }
     ]);
   });
 }
+
+// fetchInsightsDaily is defined elsewhere - removed duplicate
 
 function formatUrlPretty(raw) {
   const s = String(raw || '').trim();
@@ -1786,7 +1896,7 @@ async function renderPlaceholder(root, title, sub) {
 // Track current render to prevent race conditions
 let currentRenderToken = 0;
 
-async function renderRoute(route) {
+async function renderRoute(route, params = null) {
   const root = $('routeRoot');
   
   // Generate unique token for this render
@@ -1801,12 +1911,12 @@ async function renderRoute(route) {
   const rangeDays = clamp(Number($('rangeSelect').value || 30), 7, 180);
   
   // Render (async operation)
-  if (route === 'dashboard') await renderDashboard(root, rangeDays);
+  if (route === 'dashboard') await renderDashboard(root, rangeDays, params);
   else if (route === 'ads') await renderAds(root);
   else if (route === 'updates') await renderUpdates(root);
   else if (route === 'insights') await renderInsights(root);
   else if (route === 'system') await renderSystem(root);
-  else await renderDashboard(root, rangeDays);
+  else await renderDashboard(root, rangeDays, params);
 
   // Check if we're still the current route
   

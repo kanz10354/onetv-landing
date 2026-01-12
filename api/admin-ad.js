@@ -81,11 +81,20 @@ exports.handler = async (event) => {
     const id = event?.queryStringParameters?.id;
     return await withClient(async (client) => {
       if (id) {
-        // Permanently delete specific ad
-        const result = await client.query(`DELETE FROM public.onetv_ads WHERE id = $1`, [String(id).trim()]);
+        // Permanently delete specific ad and its associated event data
+        const adIdTrimmed = String(id).trim();
+        
+        // Delete ad record
+        await client.query(`DELETE FROM public.onetv_ads WHERE id = $1`, [adIdTrimmed]);
+        
+        // Delete associated event aggregates (hourly and daily)
+        // This removes the ad's insights from analytics
+        await client.query(`DELETE FROM public.event_agg_hourly WHERE ref_type = 'ad' AND ref_id = $1`, [adIdTrimmed]);
+        await client.query(`DELETE FROM public.event_agg_daily WHERE ref_type = 'ad' AND ref_id = $1`, [adIdTrimmed]);
+        
         return json(200, { ok: true }, ADMIN_SECURITY_HEADERS);
       } else {
-        // Deactivate current active ad
+        // Deactivate current active ad (don't delete insights)
         await client.query(`UPDATE public.onetv_ads SET active = false, updated_at = now() WHERE active = true`);
         return json(200, { ok: true }, ADMIN_SECURITY_HEADERS);
       }

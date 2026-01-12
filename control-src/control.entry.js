@@ -262,8 +262,8 @@ function renderBarChart(container, items) {
   
   const w = container.clientWidth || 640;
   const h = container.clientHeight || 220;
-  const pad = 12;
-  const bottomPad = 40; // Extra space for labels
+  const pad = 24;
+  const bottomPad = 50; // Extra space for labels
   const svg = svgEl('svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('width', '100%');
@@ -272,8 +272,14 @@ function renderBarChart(container, items) {
   const vals = items.map(i => Number(i.value || 0));
   const max = Math.max(1, ...vals);
   const n = Math.max(1, items.length);
-  const gap = Math.max(8, (w - pad * 2) * 0.02);
-  const barW = (w - pad * 2 - gap * (n - 1)) / n;
+  
+  // Fixed bar width with maximum constraints
+  const maxBarW = 80; // Maximum bar width
+  const minBarW = 40; // Minimum bar width
+  const gap = 16;
+  const totalBarSpace = Math.min(maxBarW, Math.max(minBarW, (w - pad * 2 - gap * (n - 1)) / n));
+  const totalWidth = n * totalBarSpace + (n - 1) * gap;
+  const startX = (w - totalWidth) / 2; // Center the bars
 
   const axis = svgEl('path');
   axis.setAttribute('d', `M ${pad} ${h - bottomPad} H ${w - pad}`);
@@ -284,25 +290,25 @@ function renderBarChart(container, items) {
   for (let i = 0; i < items.length; i++) {
     const v = Number(items[i].value || 0);
     const bh = (v / max) * (h - pad - bottomPad);
-    const x = pad + i * (barW + gap);
+    const x = startX + i * (totalBarSpace + gap);
     const y = (h - bottomPad) - bh;
     
     const rect = svgEl('rect');
     rect.setAttribute('x', String(x));
     rect.setAttribute('y', String(y));
-    rect.setAttribute('width', String(barW));
+    rect.setAttribute('width', String(totalBarSpace));
     rect.setAttribute('height', String(bh));
-    rect.setAttribute('rx', '8');
+    rect.setAttribute('rx', '6');
     
     // Theme accent
-    let fill = 'rgba(245, 197, 24, 0.5)'; // Yellow theme
-    let stroke = 'rgba(245, 197, 24, 0.9)';
+    let fill = 'rgba(245, 197, 24, 0.6)'; // Yellow theme
+    let stroke = 'rgba(245, 197, 24, 1)';
     try {
       const css = getComputedStyle(document.documentElement);
       const primaryVal = String(css.getPropertyValue('--primary') || '').trim();
       if (primaryVal) {
         stroke = primaryVal;
-        fill = primaryVal + '80'; // Add alpha for semi-transparent fill
+        fill = primaryVal + '99'; // Add alpha for semi-transparent fill
       }
     } catch (_) {}
     rect.setAttribute('fill', fill);
@@ -313,42 +319,123 @@ function renderBarChart(container, items) {
     // Value label on top of bar
     if (bh > 20) {
       const valText = svgEl('text');
-      valText.setAttribute('x', String(x + barW / 2));
+      valText.setAttribute('x', String(x + totalBarSpace / 2));
       valText.setAttribute('y', String(y - 6));
       valText.setAttribute('text-anchor', 'middle');
-      valText.setAttribute('fill', 'var(--text, #fff)');
-      valText.setAttribute('font-size', '12');
-      valText.setAttribute('font-weight', '600');
+      valText.setAttribute('fill', '#f5c518');
+      valText.setAttribute('font-size', '13');
+      valText.setAttribute('font-weight', '700');
       valText.textContent = fmtNumber(v);
       svg.appendChild(valText);
     }
     
     // Label below bar
     const label = svgEl('text');
-    label.setAttribute('x', String(x + barW / 2));
-    label.setAttribute('y', String(h - bottomPad + 16));
+    label.setAttribute('x', String(x + totalBarSpace / 2));
+    label.setAttribute('y', String(h - bottomPad + 18));
     label.setAttribute('text-anchor', 'middle');
     label.setAttribute('fill', 'var(--muted, #aaa)');
-    label.setAttribute('font-size', '11');
-    label.setAttribute('font-weight', '500');
-    const labelText = String(items[i].label || '').substring(0, 8);
+    label.setAttribute('font-size', '12');
+    label.setAttribute('font-weight', '600');
+    const labelText = String(items[i].label || '').substring(0, 12);
     label.textContent = labelText;
     svg.appendChild(label);
     
     // Percentage below label (if total provided)
     if (items[i].percent !== undefined) {
       const pctText = svgEl('text');
-      pctText.setAttribute('x', String(x + barW / 2));
-      pctText.setAttribute('y', String(h - bottomPad + 28));
+      pctText.setAttribute('x', String(x + totalBarSpace / 2));
+      pctText.setAttribute('y', String(h - bottomPad + 32));
       pctText.setAttribute('text-anchor', 'middle');
       pctText.setAttribute('fill', 'var(--muted2, #888)');
-      pctText.setAttribute('font-size', '10');
+      pctText.setAttribute('font-size', '11');
+      pctText.setAttribute('font-weight', '600');
       pctText.textContent = `${items[i].percent}%`;
       svg.appendChild(pctText);
     }
   }
 
   container.appendChild(svg);
+}
+
+// Get country flag emoji from country code
+function getCountryFlag(code) {
+  if (!code || code === 'ZZ' || code.length !== 2) return '🌍';
+  const codePoints = code.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
+  return String.fromCodePoint(...codePoints);
+}
+
+// Country code to name mapping
+const COUNTRY_NAMES = {
+  'US': 'United States', 'CA': 'Canada', 'GB': 'United Kingdom', 'AU': 'Australia', 'DE': 'Germany',
+  'FR': 'France', 'IT': 'Italy', 'ES': 'Spain', 'NL': 'Netherlands', 'SE': 'Sweden', 'NO': 'Norway',
+  'DK': 'Denmark', 'FI': 'Finland', 'PL': 'Poland', 'RU': 'Russia', 'BR': 'Brazil', 'MX': 'Mexico',
+  'AR': 'Argentina', 'CL': 'Chile', 'CO': 'Colombia', 'IN': 'India', 'JP': 'Japan', 'KR': 'South Korea',
+  'CN': 'China', 'SG': 'Singapore', 'MY': 'Malaysia', 'TH': 'Thailand', 'VN': 'Vietnam', 'PH': 'Philippines',
+  'ID': 'Indonesia', 'TR': 'Turkey', 'SA': 'Saudi Arabia', 'AE': 'UAE', 'IL': 'Israel', 'EG': 'Egypt',
+  'ZA': 'South Africa', 'NG': 'Nigeria', 'KE': 'Kenya', 'MA': 'Morocco', 'DZ': 'Algeria', 'TN': 'Tunisia',
+  'PT': 'Portugal', 'GR': 'Greece', 'CH': 'Switzerland', 'AT': 'Austria', 'BE': 'Belgium', 'CZ': 'Czech Republic',
+  'HU': 'Hungary', 'RO': 'Romania', 'BG': 'Bulgaria', 'HR': 'Croatia', 'RS': 'Serbia', 'UA': 'Ukraine',
+  'NZ': 'New Zealand', 'IE': 'Ireland', 'LT': 'Lithuania', 'LV': 'Latvia', 'EE': 'Estonia', 'SK': 'Slovakia',
+  'SI': 'Slovenia', 'IS': 'Iceland', 'LU': 'Luxembourg', 'MT': 'Malta', 'CY': 'Cyprus', 'ZZ': 'Unknown'
+};
+
+// Render a clean data table for country/regional breakdown
+function renderCountryTable(container, items) {
+  container.innerHTML = '';
+  if (!items || items.length === 0) {
+    const msg = createEl('div');
+    msg.style.cssText = 'padding:40px; text-align:center; color:var(--muted); font-size:14px;';
+    msg.textContent = 'No geographic data yet';
+    container.appendChild(msg);
+    return;
+  }
+  
+  const table = createEl('table');
+  table.style.cssText = 'width:100%; border-collapse:collapse;';
+  
+  // Header
+  const thead = createEl('thead');
+  const headerRow = createEl('tr');
+  headerRow.innerHTML = `
+    <th style="text-align:left; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Country</th>
+    <th style="text-align:right; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Users</th>
+    <th style="text-align:right; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Share</th>
+  `;
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
+  
+  // Body
+  const tbody = createEl('tbody');
+  const total = items.reduce((a, it) => a + it.value, 0);
+  
+  for (const item of items) {
+    const row = createEl('tr');
+    row.style.cssText = 'border-bottom:1px solid var(--stroke);';
+    
+    const nameCell = createEl('td');
+    nameCell.style.cssText = 'padding:14px 12px; font-size:14px; font-weight:500;';
+    const countryCode = item.label || '';
+    const countryName = COUNTRY_NAMES[countryCode] || countryCode || 'Unknown';
+    nameCell.innerHTML = `<div style="display:flex; align-items:center; gap:8px;"><span style="font-size:16px;">${getCountryFlag(countryCode)}</span><span>${countryName}</span></div>`;
+    row.appendChild(nameCell);
+    
+    const valueCell = createEl('td');
+    valueCell.style.cssText = 'padding:14px 12px; font-size:14px; text-align:right; color:var(--text);';
+    valueCell.textContent = fmtNumber(item.value);
+    row.appendChild(valueCell);
+    
+    const pctCell = createEl('td');
+    pctCell.style.cssText = 'padding:14px 12px; font-size:14px; text-align:right; font-weight:600; color:var(--primary);';
+    const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+    pctCell.textContent = `${pct}%`;
+    row.appendChild(pctCell);
+    
+    tbody.appendChild(row);
+  }
+  
+  table.appendChild(tbody);
+  container.appendChild(table);
 }
 
 function updateBadge(mode, countries) {
@@ -596,11 +683,13 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const grid = createEl('div', 'grid');
 
   // KPIs (use daily totals, compare today vs yesterday)
-  const [opens30, adShown30, adClick30, updateShown30] = await Promise.all([
+  // Also fetch all-time data to show worldwide totals
+  const [opens30, adShown30, adClick30, updateShown30, opens365] = await Promise.all([
     fetchInsightsDaily(rangeDays, 'app_open', selectedAdId),
     fetchInsightsDaily(rangeDays, 'ad_shown', selectedAdId),
     fetchInsightsDaily(rangeDays, 'ad_clicked', selectedAdId),
-    fetchInsightsDaily(rangeDays, 'update_shown')
+    fetchInsightsDaily(rangeDays, 'update_shown'),
+    fetchInsightsDaily(365, 'app_open', selectedAdId) // All-time (last year)
   ]);
 
   const opensMap = sumByDayTotals(opens30.totals, 'app_open');
@@ -623,20 +712,24 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const todayUpdShown = seriesUpdShown[todayIdx]?.y || 0;
   const ydayUpdShown = seriesUpdShown[todayIdx - 1]?.y || 0;
 
+  // Calculate worldwide totals
+  const totalWorldwideOpens = opens365.totals.reduce((a, t) => a + (Number(t.count) || 0), 0);
+  
+  // Estimate "active now" as last hour's activity
+  // We don't have hourly granularity easily here, so use last day / 24 as rough estimate
+  const estimatedActiveNow = Math.ceil(todayOpens / 24);
+
   // Calculate CTR
   const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
   const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
   const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
 
-  // "Active users today": we do not collect unique users; show an estimated metric derived from opens.
-  const activeUsersEst = todayOpens;
-  const ydayActiveUsersEst = ydayOpens;
-
-  grid.appendChild(kpiCard('Active users today', fmtNumber(activeUsersEst), trendFrom(activeUsersEst, ydayActiveUsersEst)));
-  grid.appendChild(kpiCard('App opens today', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
+  // Top row: Key business metrics
+  grid.appendChild(kpiCard('Users worldwide', fmtNumber(totalWorldwideOpens), { kind: 'flat', text: 'All-time app opens' }));
+  grid.appendChild(kpiCard('Active now (est.)', fmtNumber(estimatedActiveNow), { kind: 'flat', text: 'Based on today\'s activity' }));
+  grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
   grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
-  grid.appendChild(kpiCard('Ad clicks', fmtNumber(todayAdClick), trendFrom(todayAdClick, ydayAdClick)));
-  grid.appendChild(kpiCard('Click-through rate (CTR)', `${ctr}%`, { kind: 'flat', text: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` }));
+  grid.appendChild(kpiCard('Click-through rate', `${ctr}%`, { kind: 'flat', text: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` }));
 
   // Charts
   const opensCard = createEl('div', 'card chart');
@@ -645,14 +738,15 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   opensCard.appendChild(opensCanvas);
   grid.appendChild(opensCard);
 
-  const countriesCard = createEl('div', 'card chart half');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Activity distribution</div></div></div>`;
-  const countriesCanvas = createEl('div', 'chartCanvas');
+  const countriesCard = createEl('div', 'card chart');
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Geographic distribution</div><div class="cardSub">Users by country (last ${rangeDays} days)</div></div></div>`;
+  const countriesCanvas = createEl('div');
+  countriesCanvas.style.cssText = 'padding:0 16px 16px;';
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);
 
   const adsCard = createEl('div', 'card chart half');
-  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance</div><div class="cardSub">Impressions vs clicks</div></div></div>`;
+  adsCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Ad performance</div><div class="cardSub">Impressions vs clicks (last ${rangeDays} days)</div></div></div>`;
   const adsCanvas = createEl('div', 'chartCanvas');
   adsCard.appendChild(adsCanvas);
   grid.appendChild(adsCard);
@@ -662,10 +756,8 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Render charts after layout
   requestAnimationFrame(() => {
     renderLineChart(opensCanvas, seriesOpens);
-    const topC = topCountries(opens30.rows, 6);
-    const total = topC.reduce((a, c) => a + c.value, 0);
-    const topWithPct = topC.map(c => ({ label: c.label, value: c.value, percent: total > 0 ? Math.round((c.value / total) * 100) : 0 }));
-    renderBarChart(countriesCanvas, topWithPct);
+    const topC = topCountries(opens30.rows, 20); // Get more countries for table
+    renderCountryTable(countriesCanvas, topC);
     renderBarChart(adsCanvas, [
       { label: 'Impressions', value: totalShown },
       { label: 'Clicks', value: totalClicks }

@@ -2,6 +2,32 @@ const { json, noContent } = require('./_lib/response');
 const { requireAdminSessionDb, ADMIN_SECURITY_HEADERS } = require('./_lib/adminAuthDb');
 const { query } = require('./_lib/db');
 
+// #region agent log
+const __DBG_ENDPOINT = 'http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce';
+const http = require('http');
+const https = require('https');
+function __dbg(payload) {
+  try {
+    const u = new URL(__DBG_ENDPOINT);
+    const body = JSON.stringify(payload);
+    const isHttps = u.protocol === 'https:';
+    const mod = isHttps ? https : http;
+    const req = mod.request(
+      {
+        hostname: u.hostname,
+        port: Number(u.port || (isHttps ? 443 : 80)),
+        path: u.pathname + u.search,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      },
+      () => {}
+    );
+    req.on('error', () => {});
+    req.end(body);
+  } catch (_) {}
+}
+// #endregion
+
 function normalizeCountryList(list) {
   const arr = Array.isArray(list) ? list : [];
   const out = [];
@@ -54,18 +80,67 @@ function validateRuleInput(raw, { requireId } = { requireId: false }) {
 }
 
 exports.handler = async (event) => {
+  // #region agent log
+  __dbg({
+    sessionId: 'debug-session',
+    runId: 'updates-502-pre',
+    hypothesisId: 'H_FN_0',
+    location: 'api/admin-updates.js:handler',
+    message: 'handler entry',
+    data: { method: String(event?.httpMethod || ''), path: String(event?.path || '') },
+    timestamp: Date.now()
+  });
+  // #endregion
+
   const auth = await requireAdminSessionDb(event);
   if (!auth.ok) return auth.response;
 
   if (event.httpMethod === 'OPTIONS') return noContent(200, ADMIN_SECURITY_HEADERS);
 
   if (event.httpMethod === 'GET') {
-    const res = await query(
-      `SELECT id, version, enabled, title, text, click_url, label, targeting_mode, target_countries, updated_at
-       FROM public.onetv_update_rules
-       ORDER BY updated_at DESC`
-    );
-    return json(200, { ok: true, updates: res.rows || [] }, ADMIN_SECURITY_HEADERS);
+    // #region agent log
+    __dbg({
+      sessionId: 'debug-session',
+      runId: 'updates-502-pre',
+      hypothesisId: 'H_FN_1',
+      location: 'api/admin-updates.js:GET',
+      message: 'query start',
+      data: {},
+      timestamp: Date.now()
+    });
+    // #endregion
+    try {
+      const res = await query(
+        `SELECT id, version, enabled, title, text, click_url, label, targeting_mode, target_countries, updated_at
+         FROM public.onetv_update_rules
+         ORDER BY updated_at DESC`
+      );
+      // #region agent log
+      __dbg({
+        sessionId: 'debug-session',
+        runId: 'updates-502-pre',
+        hypothesisId: 'H_FN_2',
+        location: 'api/admin-updates.js:GET',
+        message: 'query success',
+        data: { rows: Array.isArray(res?.rows) ? res.rows.length : null },
+        timestamp: Date.now()
+      });
+      // #endregion
+      return json(200, { ok: true, updates: res.rows || [] }, ADMIN_SECURITY_HEADERS);
+    } catch (e) {
+      // #region agent log
+      __dbg({
+        sessionId: 'debug-session',
+        runId: 'updates-502-pre',
+        hypothesisId: 'H_FN_ERR',
+        location: 'api/admin-updates.js:GET',
+        message: 'query failed (will rethrow to preserve 502)',
+        data: { code: String(e?.code || ''), message: String(e?.message || '').slice(0, 180) },
+        timestamp: Date.now()
+      });
+      // #endregion
+      throw e;
+    }
   }
 
   if (event.httpMethod === 'POST') {

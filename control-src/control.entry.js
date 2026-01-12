@@ -41,6 +41,13 @@ function toast(kind, title, text, timeoutMs = 2800) {
 }
 
 async function apiJson(path, opts = {}) {
+  // #region agent log
+  try {
+    if (String(path) === '/admin/updates') {
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:apiJson',message:'apiJson(/admin/updates) start',data:{method:String(opts?.method||'GET')},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_1'})}).catch(()=>{});
+    }
+  } catch (_) {}
+  // #endregion
   const res = await fetch(path, {
     ...opts,
     headers: {
@@ -53,6 +60,13 @@ async function apiJson(path, opts = {}) {
   const txt = await res.text();
   let body = {};
   try { body = txt ? JSON.parse(txt) : {}; } catch (_) {}
+  // #region agent log
+  try {
+    if (String(path) === '/admin/updates') {
+      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:apiJson',message:'apiJson(/admin/updates) response',data:{status:res.status,ok:res.ok,error:String(body?.error||''),txtLen:(txt||'').length},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_2'})}).catch(()=>{});
+    }
+  } catch (_) {}
+  // #endregion
   if (!res.ok) {
     const err = body?.error || `http_${res.status}`;
     const e = new Error(err);
@@ -2178,6 +2192,12 @@ function updateRuleCard(rule, { onEdit, onToggle, onDelete } = {}) {
 async function renderUpdates(root) {
   root.innerHTML = '';
   const top = createEl('div', 'grid');
+
+  // #region agent log
+  try {
+    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderUpdates',message:'renderUpdates entered',data:{href:String(window.location.href)},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_0'})}).catch(()=>{});
+  } catch (_) {}
+  // #endregion
 
   const headCard = createEl('div', 'card chart');
   const head = createEl('div', 'cardHeader');

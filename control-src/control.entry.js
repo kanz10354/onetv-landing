@@ -422,7 +422,7 @@ function renderBarChart(container, items) {
       svg.appendChild(valText);
     }
     
-    // Label below bar
+    // Label below bar (with flag emoji if present)
     const label = svgEl('text');
     label.setAttribute('x', String(x + totalBarSpace / 2));
     label.setAttribute('y', String(h - bottomPad + 18));
@@ -430,7 +430,7 @@ function renderBarChart(container, items) {
     label.setAttribute('fill', 'var(--muted, #aaa)');
     label.setAttribute('font-size', '12');
     label.setAttribute('font-weight', '600');
-    const labelText = String(items[i].label || '').substring(0, 12);
+    const labelText = String(items[i].label || '');
     label.textContent = labelText;
     svg.appendChild(label);
     
@@ -948,7 +948,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
 
   // Bottom row: Top countries bar chart + CTR gauge
   const countriesCard = createEl('div', 'card chart half');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Ad performance by country (last ${rangeDays} days)</div></div></div>`;
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Top countries</div><div class="cardSub">Users by country (last ${rangeDays} days)</div></div></div>`;
   const countriesCanvas = createEl('div', 'chartCanvas');
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);
@@ -967,33 +967,14 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     renderLineChart(opensCanvas, seriesOpens);
     renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
     
-    // Render top 5 countries by ad performance (impressions + clicks combined) as bar chart
-    const topC = topCountries(adShown30.rows, 50); // Get countries from ad_shown events
-    const topCClicks = topCountries(adClick30.rows, 50); // Get countries from ad_clicked events
+    // Render top 5 countries by app users (app_open events) as bar chart
+    const topC = topCountries(opens30.rows, 5); // Get top 5 countries from app_open events
     
-    // Merge impression and click data by country
-    const countryPerf = new Map();
-    for (const c of topC) {
-      countryPerf.set(c.label, { impressions: c.value, clicks: 0 });
-    }
-    for (const c of topCClicks) {
-      const existing = countryPerf.get(c.label) || { impressions: 0, clicks: 0 };
-      existing.clicks = c.value;
-      countryPerf.set(c.label, existing);
-    }
-    
-    // Convert to array and sort by total engagement (impressions + clicks)
-    const countryPerfArray = Array.from(countryPerf.entries()).map(([country, data]) => ({
-      label: country,
-      value: data.impressions + data.clicks, // Total engagement
-      impressions: data.impressions,
-      clicks: data.clicks
-    })).sort((a, b) => b.value - a.value).slice(0, 5);
-    
-    // Add country names for display
-    const countryBars = countryPerfArray.map(c => ({
-      label: COUNTRY_NAMES[c.label] || c.label,
-      value: c.value
+    // Add country flags and names for display
+    const countryBars = topC.map(c => ({
+      label: `${getCountryFlag(c.label)} ${COUNTRY_NAMES[c.label] || c.label}`,
+      value: c.value,
+      countryCode: c.label
     }));
     
     renderBarChart(countriesCanvas, countryBars);

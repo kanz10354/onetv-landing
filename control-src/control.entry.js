@@ -250,6 +250,72 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
   container.appendChild(svg);
 }
 
+// Render circular gauge chart (for CTR, percentages, etc.)
+function renderGaugeChart(container, percentage, { label = 'CTR', subtitle = '' } = {}) {
+  container.innerHTML = '';
+  const pct = Math.max(0, Math.min(100, Number(percentage) || 0));
+  
+  const size = Math.min(container.clientWidth, container.clientHeight) || 180;
+  const centerX = size / 2;
+  const centerY = size / 2;
+  const radius = size * 0.35;
+  const strokeWidth = size * 0.12;
+  
+  const svg = svgEl('svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+  
+  // Background circle
+  const bgCircle = svgEl('circle');
+  bgCircle.setAttribute('cx', String(centerX));
+  bgCircle.setAttribute('cy', String(centerY));
+  bgCircle.setAttribute('r', String(radius));
+  bgCircle.setAttribute('fill', 'none');
+  bgCircle.setAttribute('stroke', 'rgba(255,255,255,0.08)');
+  bgCircle.setAttribute('stroke-width', String(strokeWidth));
+  svg.appendChild(bgCircle);
+  
+  // Progress circle
+  const circumference = 2 * Math.PI * radius;
+  const progressCircle = svgEl('circle');
+  progressCircle.setAttribute('cx', String(centerX));
+  progressCircle.setAttribute('cy', String(centerY));
+  progressCircle.setAttribute('r', String(radius));
+  progressCircle.setAttribute('fill', 'none');
+  progressCircle.setAttribute('stroke', '#f5c518');
+  progressCircle.setAttribute('stroke-width', String(strokeWidth));
+  progressCircle.setAttribute('stroke-linecap', 'round');
+  progressCircle.setAttribute('stroke-dasharray', String(circumference));
+  progressCircle.setAttribute('stroke-dashoffset', String(circumference * (1 - pct / 100)));
+  progressCircle.setAttribute('transform', `rotate(-90 ${centerX} ${centerY})`);
+  svg.appendChild(progressCircle);
+  
+  // Center text - percentage
+  const pctText = svgEl('text');
+  pctText.setAttribute('x', String(centerX));
+  pctText.setAttribute('y', String(centerY - 8));
+  pctText.setAttribute('text-anchor', 'middle');
+  pctText.setAttribute('fill', '#f5c518');
+  pctText.setAttribute('font-size', String(size * 0.15));
+  pctText.setAttribute('font-weight', '700');
+  pctText.textContent = `${pct.toFixed(1)}%`;
+  svg.appendChild(pctText);
+  
+  // Center text - label
+  const labelText = svgEl('text');
+  labelText.setAttribute('x', String(centerX));
+  labelText.setAttribute('y', String(centerY + 16));
+  labelText.setAttribute('text-anchor', 'middle');
+  labelText.setAttribute('fill', 'var(--muted, #aaa)');
+  labelText.setAttribute('font-size', String(size * 0.08));
+  labelText.setAttribute('font-weight', '600');
+  labelText.textContent = subtitle || label;
+  svg.appendChild(labelText);
+  
+  container.appendChild(svg);
+}
+
 function renderBarChart(container, items) {
   container.innerHTML = '';
   if (!items || items.length === 0) {
@@ -381,7 +447,7 @@ const COUNTRY_NAMES = {
 };
 
 // Render a clean data table for country/regional breakdown
-function renderCountryTable(container, items) {
+function renderCountryTable(container, items, { showAll = false, limit = 5 } = {}) {
   container.innerHTML = '';
   if (!items || items.length === 0) {
     const msg = createEl('div');
@@ -390,6 +456,8 @@ function renderCountryTable(container, items) {
     container.appendChild(msg);
     return;
   }
+  
+  const displayItems = showAll ? items : items.slice(0, limit);
   
   const table = createEl('table');
   table.style.cssText = 'width:100%; border-collapse:collapse;';
@@ -409,7 +477,7 @@ function renderCountryTable(container, items) {
   const tbody = createEl('tbody');
   const total = items.reduce((a, it) => a + it.value, 0);
   
-  for (const item of items) {
+  for (const item of displayItems) {
     const row = createEl('tr');
     row.style.cssText = 'border-bottom:1px solid var(--stroke);';
     
@@ -436,6 +504,29 @@ function renderCountryTable(container, items) {
   
   table.appendChild(tbody);
   container.appendChild(table);
+  
+  // "See All" button if there are more countries
+  if (!showAll && items.length > limit) {
+    const btnWrap = createEl('div');
+    btnWrap.style.cssText = 'padding:16px 12px 0; display:flex; justify-content:center;';
+    
+    const btn = createEl('button', 'btn btnGhost');
+    btn.textContent = `See all ${items.length} countries`;
+    btn.style.cssText = 'font-size:13px; padding:10px 20px;';
+    btn.addEventListener('click', () => {
+      openDrawer('Geographic Distribution — All Countries', (body) => {
+        body.style.padding = '0';
+        body.style.maxHeight = '70vh';
+        body.style.overflowY = 'auto';
+        const allContainer = createEl('div');
+        allContainer.style.cssText = 'padding:16px;';
+        renderCountryTable(allContainer, items, { showAll: true });
+        body.appendChild(allContainer);
+      });
+    });
+    btnWrap.appendChild(btn);
+    container.appendChild(btnWrap);
+  }
 }
 
 function updateBadge(mode, countries) {
@@ -729,7 +820,18 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   grid.appendChild(kpiCard('Active now (est.)', fmtNumber(estimatedActiveNow), { kind: 'flat', text: 'Based on today\'s activity' }));
   grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
   grid.appendChild(kpiCard('Ad impressions', fmtNumber(todayAdShown), trendFrom(todayAdShown, ydayAdShown)));
-  grid.appendChild(kpiCard('Click-through rate', `${ctr}%`, { kind: 'flat', text: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` }));
+  
+  // CTR as a circular gauge chart
+  const ctrCard = createEl('div', 'card kpi');
+  ctrCard.innerHTML = `<div class="kpiLabel">Click-through rate</div>`;
+  const ctrCanvas = createEl('div');
+  ctrCanvas.style.cssText = 'display:flex; align-items:center; justify-content:center; padding:20px 0;';
+  ctrCard.appendChild(ctrCanvas);
+  const ctrSubtitle = createEl('div');
+  ctrSubtitle.style.cssText = 'text-align:center; font-size:12px; color:var(--muted); padding:0 12px 12px;';
+  ctrSubtitle.textContent = `${fmtNumber(totalClicks)} clicks / ${fmtNumber(totalShown)} impressions`;
+  ctrCard.appendChild(ctrSubtitle);
+  grid.appendChild(ctrCard);
 
   // Charts
   const opensCard = createEl('div', 'card chart');
@@ -739,7 +841,7 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   grid.appendChild(opensCard);
 
   const countriesCard = createEl('div', 'card chart');
-  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Geographic distribution</div><div class="cardSub">Users by country (last ${rangeDays} days)</div></div></div>`;
+  countriesCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Geographic distribution</div><div class="cardSub">Top countries (last ${rangeDays} days)</div></div></div>`;
   const countriesCanvas = createEl('div');
   countriesCanvas.style.cssText = 'padding:0 16px 16px;';
   countriesCard.appendChild(countriesCanvas);
@@ -756,8 +858,9 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   // Render charts after layout
   requestAnimationFrame(() => {
     renderLineChart(opensCanvas, seriesOpens);
-    const topC = topCountries(opens30.rows, 20); // Get more countries for table
-    renderCountryTable(countriesCanvas, topC);
+    renderGaugeChart(ctrCanvas, parseFloat(ctr), { label: 'CTR', subtitle: `${fmtNumber(totalClicks)} / ${fmtNumber(totalShown)}` });
+    const topC = topCountries(opens30.rows, 50); // Get all countries, limit in table
+    renderCountryTable(countriesCanvas, topC, { limit: 5 }); // Show only top 5 + See All button
     renderBarChart(adsCanvas, [
       { label: 'Impressions', value: totalShown },
       { label: 'Clicks', value: totalClicks }

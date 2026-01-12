@@ -326,8 +326,24 @@ function renderLineChart(container, points, { stroke = '#4f8cff' } = {}) {
     dot.addEventListener('mouseenter', (e) => {
       const dateStr = points[i].x || '';
       const dateObj = new Date(dateStr);
-      const formatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      tooltip.innerHTML = `<strong>${formatted}</strong><br/>Opens: ${vals[i]}`;
+      const formatted = dateObj.toLocaleDateString('en-US', { 
+        weekday: 'short',
+        month: 'short', 
+        day: 'numeric', 
+        year: 'numeric' 
+      });
+      
+      // Calculate change from previous day
+      let changeHtml = '';
+      if (i > 0 && vals[i-1] !== undefined) {
+        const diff = vals[i] - vals[i-1];
+        const diffPercent = vals[i-1] > 0 ? ((diff / vals[i-1]) * 100).toFixed(1) : 'N/A';
+        const arrow = diff > 0 ? '↑' : diff < 0 ? '↓' : '→';
+        const color = diff > 0 ? '#4ade80' : diff < 0 ? '#f87171' : '#9ca3af';
+        changeHtml = `<div style="color:${color}; margin-top:4px; font-size:11px;">${arrow} ${diff >= 0 ? '+' : ''}${diff} (${diffPercent}% vs prev day)</div>`;
+      }
+      
+      tooltip.innerHTML = `<div style="font-weight:600; margin-bottom:4px;">${formatted}</div><div style="font-size:14px; color:#fbbf24;">Value: ${vals[i]}</div>${changeHtml}`;
       tooltip.style.opacity = '1';
       dot.setAttribute('r', '6');
     });
@@ -1013,6 +1029,11 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   `;
   rangeSelect.value = String(rangeDays);
   rangeSelect.addEventListener('change', async () => {
+    // Sync the local rangeSelect value to the top bar's rangeSelect (which renderRoute reads)
+    const topBarRangeSelect = $('rangeSelect');
+    if (topBarRangeSelect) {
+      topBarRangeSelect.value = rangeSelect.value;
+    }
     await renderRoute('dashboard', selectedAdId);
   });
   rangeGroup.appendChild(rangeSelect);

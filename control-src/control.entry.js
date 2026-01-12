@@ -847,22 +847,39 @@ function topCountries(rows, limit = 6) {
 async function renderDashboard(root, rangeDays, selectedAdId = null) {
   root.innerHTML = '';
   
-  // Header with ad filter
+  // Fetch ads first to get list of current (non-deleted) ads
+  let allAds = [];
+  let validAdIds = [];
+  try {
+    const adsResp = await apiJson('/admin/ad', { method: 'GET' });
+    allAds = Array.isArray(adsResp.ads) ? adsResp.ads : [];
+    validAdIds = allAds.map(ad => String(ad.id));
+  } catch (_) {}
+  
+  // Header with title and organized filters
   const header = createEl('div');
-  header.style.cssText = 'margin-bottom:24px; display:flex; align-items:center; justify-content:space-between;';
+  header.style.cssText = 'margin-bottom:24px;';
+  
+  const titleRow = createEl('div');
+  titleRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;';
   
   const title = createEl('div');
   title.style.cssText = 'font-size:18px; font-weight:700;';
   title.textContent = selectedAdId ? 'Ad Performance' : 'Global Performance';
-  header.appendChild(title);
+  titleRow.appendChild(title);
+  header.appendChild(titleRow);
   
-  const filterWrap = createEl('div');
-  filterWrap.style.cssText = 'display:flex; align-items:center; gap:12px;';
+  // Organized filter row
+  const filterRow = createEl('div');
+  filterRow.style.cssText = 'display:flex; align-items:center; gap:12px; flex-wrap:wrap;';
   
+  // Ad filter
+  const adFilterGroup = createEl('div');
+  adFilterGroup.style.cssText = 'display:flex; align-items:center; gap:8px;';
   const filterLabel = createEl('div');
-  filterLabel.style.cssText = 'font-size:13px; color:var(--muted);';
-  filterLabel.textContent = 'Filter by ad:';
-  filterWrap.appendChild(filterLabel);
+  filterLabel.style.cssText = 'font-size:13px; color:var(--muted); font-weight:500;';
+  filterLabel.textContent = 'Filter:';
+  adFilterGroup.appendChild(filterLabel);
   
   const adSelect = createEl('select', 'select');
   adSelect.style.minWidth = '200px';
@@ -871,23 +888,18 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     const val = adSelect.value;
     await renderRoute('dashboard', val || null);
   });
-  filterWrap.appendChild(adSelect);
+  for (const ad of allAds) {
+    const opt = document.createElement('option');
+    opt.value = ad.id;
+    opt.textContent = ad.title || ad.id;
+    if (selectedAdId && ad.id === selectedAdId) opt.selected = true;
+    adSelect.appendChild(opt);
+  }
+  adFilterGroup.appendChild(adSelect);
+  filterRow.appendChild(adFilterGroup);
   
-  header.appendChild(filterWrap);
+  header.appendChild(filterRow);
   root.appendChild(header);
-
-  // Fetch ads for the filter dropdown
-  try {
-    const adsResp = await apiJson('/admin/ad', { method: 'GET' });
-    const allAds = Array.isArray(adsResp.ads) ? adsResp.ads : [];
-    for (const ad of allAds) {
-      const opt = document.createElement('option');
-      opt.value = ad.id;
-      opt.textContent = ad.title || ad.id;
-      if (selectedAdId && ad.id === selectedAdId) opt.selected = true;
-      adSelect.appendChild(opt);
-    }
-  } catch (_) {}
 
   const grid = createEl('div', 'grid');
 
@@ -901,10 +913,33 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     fetchInsightsDaily(365, 'app_open', selectedAdId) // All-time (last year)
   ]);
 
-  const opensMap = sumByDayTotals(opens30.totals, 'app_open');
-  const adShownMap = sumByDayTotals(adShown30.totals, 'ad_shown');
-  const adClickMap = sumByDayTotals(adClick30.totals, 'ad_clicked');
-  const updShownMap = sumByDayTotals(updateShown30.totals, 'update_shown');
+  // Filter insights to only include current ads (exclude deleted ads from global view)
+  const filterByValidAds = (rows) => {
+    if (selectedAdId) return rows; // If specific ad selected, return as-is
+    if (!Array.isArray(rows)) return rows;
+    // For global view, only include data from ads that currently exist, or non-ad events
+    return rows.filter(row => {
+      // Include all non-ad events (app_open, update_shown, etc without ref_id)
+      if (!row.ref_id || row.ref_type !== 'ad') return true;
+      // For ad events, only include if ad still exists
+      return validAdIds.includes(String(row.ref_id));
+    });
+  };
+
+  // Filter totals to exclude deleted ads
+  const filterTotalsByValidAds = (totals) => {
+    if (selectedAdId) return totals; // If specific ad selected, return as-is
+    if (!Array.isArray(totals)) return totals;
+    return totals.filter(t => {
+      if (!t.ref_id || t.ref_type !== 'ad') return true;
+      return validAdIds.includes(String(t.ref_id));
+    });
+  };
+
+  const opensMap = sumByDayTotals(filterTotalsByValidAds(opens30.totals), 'app_open');
+  const adShownMap = sumByDayTotals(filterTotalsByValidAds(adShown30.totals), 'ad_shown');
+  const adClickMap = sumByDayTotals(filterTotalsByValidAds(adClick30.totals), 'ad_clicked');
+  const updShownMap = sumByDayTotals(filterTotalsByValidAds(updateShown30.totals), 'update_shown');
 
   const seriesOpens = normalizeDateDays(opensMap, rangeDays);
   const seriesAdShown = normalizeDateDays(adShownMap, rangeDays);
@@ -1037,7 +1072,9 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
     renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
     
     // Render top 5 countries by app users (app_open events) as bar chart
-    const topC = topCountries(opens30.rows, 5); // Get top 5 countries from app_open events
+    // Filter to only include current ads if in global view
+    const filteredOpensRows = filterByValidAds(opens30.rows);
+    const topC = topCountries(filteredOpensRows, 5); // Get top 5 countries from filtered app_open events
     
     // Add country flags and names for display
     const countryBars = topC.map(c => ({

@@ -4,6 +4,8 @@
 
 import { ImageCropEditor } from './ImageCropEditor.js';
 
+const API_BASE = '/api';
+
 function $(id) { return document.getElementById(id); }
 
 function fmtNumber(n) {
@@ -40,41 +42,41 @@ function toast(kind, title, text, timeoutMs = 2800) {
   setTimeout(() => { try { el.remove(); } catch (_) {} }, timeoutMs);
 }
 
+function apiPath(path) {
+  const p = String(path || '');
+  if (p.startsWith('/api/')) return p;
+  if (p.startsWith('/admin/')) return `${API_BASE}${p}`;
+  if (p.startsWith('/config')) return `${API_BASE}/config${p.slice('/config'.length)}`;
+  if (p.startsWith('/event')) return `${API_BASE}/event${p.slice('/event'.length)}`;
+  return p;
+}
+
 async function apiJson(path, opts = {}) {
-  // #region agent log
+  const url = apiPath(path);
   try {
-    if (String(path) === '/admin/updates') {
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:apiJson',message:'apiJson(/admin/updates) start',data:{method:String(opts?.method||'GET')},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_1'})}).catch(()=>{});
+    const res = await fetch(url, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(opts.headers || {}),
+        'Cache-Control': 'no-store'
+      },
+      redirect: 'follow'
+    });
+    const txt = await res.text();
+    let body = {};
+    try { body = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!res.ok) {
+      const err = body?.error || `http_${res.status}`;
+      const e = new Error(err);
+      e.status = res.status;
+      e.body = body;
+      throw e;
     }
-  } catch (_) {}
-  // #endregion
-  const res = await fetch(path, {
-    ...opts,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(opts.headers || {}),
-      'Cache-Control': 'no-store'
-    },
-    redirect: 'follow'
-  });
-  const txt = await res.text();
-  let body = {};
-  try { body = txt ? JSON.parse(txt) : {}; } catch (_) {}
-  // #region agent log
-  try {
-    if (String(path) === '/admin/updates') {
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:apiJson',message:'apiJson(/admin/updates) response',data:{status:res.status,ok:res.ok,error:String(body?.error||''),txtLen:(txt||'').length},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_2'})}).catch(()=>{});
-    }
-  } catch (_) {}
-  // #endregion
-  if (!res.ok) {
-    const err = body?.error || `http_${res.status}`;
-    const e = new Error(err);
-    e.status = res.status;
-    e.body = body;
+    return body;
+  } catch (e) {
     throw e;
   }
-  return body;
 }
 
 function gotoLogin() {
@@ -94,7 +96,7 @@ function showApp() {
 async function assertAuthed() {
   // Forces a real request; server redirects to login if unauthenticated.
   try {
-    await fetch('/admin/state', { method: 'GET', headers: { Accept: 'application/json', 'Cache-Control': 'no-store' } })
+    await fetch(apiPath('/admin/state'), { method: 'GET', headers: { Accept: 'application/json', 'Cache-Control': 'no-store' } })
       .then(async (r) => {
         if (r.status === 401) throw new Error('unauthorized');
         if (!r.ok) throw new Error('unhealthy');
@@ -983,12 +985,6 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
         target_countries: []
       };
 
-      // #region agent log
-      try {
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderUpdateEditor',message:'saving update payload',data:{hasId:!!payload.id,version:payload.version,enabled:payload.enabled,hasClickUrl:!!payload.click_url,targeting_mode:payload.targeting_mode},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-ui-v2',hypothesisId:'H_ADMIN_UPD_1'})}).catch(()=>{});
-      } catch (_) {}
-      // #endregion
-
       if (state.id) {
         await apiJson('/admin/updates', { method: 'PUT', body: JSON.stringify(payload) });
       } else {
@@ -998,7 +994,24 @@ function renderUpdateEditor(body, initial, { onSaved } = {}) {
       closeDrawer();
       onSaved && onSaved();
     } catch (_) {
-      toast('err', 'Save failed', 'Please check the fields and try again.');
+      const status = Number(_?.status || 0) || null;
+      const code = String(_?.body?.error || _?.message || '').trim();
+      if (code === 'invalid_click_url') {
+        toast('err', 'Invalid link', 'Your link must start with https:// (example: https://onetv.media/).');
+      } else if (code === 'missing_version') {
+        toast('err', 'Missing version', 'Please enter a version like 1.2.3');
+      } else if (code === 'missing_title') {
+        toast('err', 'Missing title', 'Please enter a title.');
+      } else if (code === 'missing_text') {
+        toast('err', 'Missing message', 'Please enter the message text.');
+      } else if (code === 'duplicate_rule') {
+        toast('err', 'Duplicate rule', 'A rule with the same version already exists. Edit the existing one or change the version.');
+      } else if (status === 401 || code === 'unauthorized') {
+        toast('err', 'Signed out', 'Please sign in again.');
+        try { gotoLogin(); } catch (_) {}
+      } else {
+        toast('err', 'Save failed', code ? `Error: ${code}` : 'Please check the fields and try again.');
+      }
     }
   });
   actions.appendChild(save);
@@ -1069,14 +1082,11 @@ function topCountries(rows, limit = 6) {
 async function renderDashboard(root, rangeDays, selectedAdId = null) {
   root.innerHTML = '';
   
-  // Fetch ads first to get list of current (non-deleted) ads
+  const dashToken = currentRenderToken;
+
+  // Load ads list lazily (this payload can be large); do not block initial render.
   let allAds = [];
   let validAdIds = [];
-  try {
-    const adsResp = await apiJson('/admin/ad', { method: 'GET' });
-    allAds = Array.isArray(adsResp.ads) ? adsResp.ads : [];
-    validAdIds = allAds.map(ad => String(ad.id));
-  } catch (_) {}
   
   // Header with title and organized filters
   const header = createEl('div');
@@ -1106,17 +1116,11 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   const adSelect = createEl('select', 'select');
   adSelect.style.minWidth = '200px';
   adSelect.innerHTML = '<option value="">All ads (global)</option>';
+  adSelect.disabled = true;
   adSelect.addEventListener('change', async () => {
     const val = adSelect.value;
     await renderRoute('dashboard', val || null);
   });
-  for (const ad of allAds) {
-    const opt = document.createElement('option');
-    opt.value = ad.id;
-    opt.textContent = ad.title || ad.id;
-    if (selectedAdId && ad.id === selectedAdId) opt.selected = true;
-    adSelect.appendChild(opt);
-  }
   adFilterGroup.appendChild(adSelect);
   filterRow.appendChild(adFilterGroup);
   
@@ -1159,226 +1163,148 @@ async function renderDashboard(root, rangeDays, selectedAdId = null) {
   root.appendChild(header);
 
   const grid = createEl('div', 'grid');
+  // Show lightweight placeholders immediately.
+  const kpiInstalls = kpiCard('Unique installs', '—', { kind: 'flat', text: 'One per machine' });
+  const kpiActive = kpiCard('Active now', '—', { kind: 'flat', text: 'Real-time sessions' });
+  const kpiOpens = kpiCard('Today\'s opens', '—', { kind: 'flat', text: 'Loading…' });
+  const installsEl = kpiInstalls.querySelector('[data-kpi-value]');
+  const activeEl = kpiActive.querySelector('[data-kpi-value]');
+  const opensEl = kpiOpens.querySelector('[data-kpi-value]');
+  grid.appendChild(kpiInstalls);
+  grid.appendChild(kpiActive);
+  grid.appendChild(kpiOpens);
 
-  // KPIs (use daily totals, compare today vs yesterday)
-  // Also fetch all-time data to show worldwide totals
-  const [opens30, adShown30, adClick30, updateShown30, opens365] = await Promise.all([
-    fetchInsightsDaily(rangeDays, 'app_open', selectedAdId),
-    fetchInsightsDaily(rangeDays, 'ad_shown', selectedAdId),
-    fetchInsightsDaily(rangeDays, 'ad_clicked', selectedAdId),
-    fetchInsightsDaily(rangeDays, 'update_shown'),
-    fetchInsightsDaily(365, 'app_open', selectedAdId) // All-time (last year)
-  ]);
-
-  // Filter insights to only include current ads (exclude deleted ads from global view)
-  const filterByValidAds = (rows) => {
-    if (selectedAdId) return rows; // If specific ad selected, return as-is
-    if (!Array.isArray(rows)) return rows;
-    // For global view, only include data from ads that currently exist, or non-ad events
-    return rows.filter(row => {
-      // Include all non-ad events (app_open, update_shown, etc without ref_id)
-      if (!row.ref_id || row.ref_type !== 'ad') return true;
-      // For ad events, only include if ad still exists
-      return validAdIds.includes(String(row.ref_id));
-    });
-  };
-
-  // Filter totals to exclude deleted ads
-  const filterTotalsByValidAds = (totals) => {
-    if (selectedAdId) return totals; // If specific ad selected, return as-is
-    if (!Array.isArray(totals)) return totals;
-    return totals.filter(t => {
-      if (!t.ref_id || t.ref_type !== 'ad') return true;
-      return validAdIds.includes(String(t.ref_id));
-    });
-  };
-
-  const opensMap = sumByDayTotals(filterTotalsByValidAds(opens30.totals), 'app_open');
-  const adShownMap = sumByDayTotals(filterTotalsByValidAds(adShown30.totals), 'ad_shown');
-  const adClickMap = sumByDayTotals(filterTotalsByValidAds(adClick30.totals), 'ad_clicked');
-  const updShownMap = sumByDayTotals(filterTotalsByValidAds(updateShown30.totals), 'update_shown');
-
-  const seriesOpens = normalizeDateDays(opensMap, rangeDays);
-  const seriesAdShown = normalizeDateDays(adShownMap, rangeDays);
-  const seriesAdClick = normalizeDateDays(adClickMap, rangeDays);
-  const seriesUpdShown = normalizeDateDays(updShownMap, rangeDays);
-
-  const todayIdx = seriesOpens.length - 1;
-  const todayOpens = seriesOpens[todayIdx]?.y || 0;
-  const ydayOpens = seriesOpens[todayIdx - 1]?.y || 0;
-  const todayAdShown = seriesAdShown[todayIdx]?.y || 0;
-  const ydayAdShown = seriesAdShown[todayIdx - 1]?.y || 0;
-  const todayAdClick = seriesAdClick[todayIdx]?.y || 0;
-  const ydayAdClick = seriesAdClick[todayIdx - 1]?.y || 0;
-  const todayUpdShown = seriesUpdShown[todayIdx]?.y || 0;
-  const ydayUpdShown = seriesUpdShown[todayIdx - 1]?.y || 0;
-
-  // Calculate worldwide totals
-  const totalWorldwideOpens = opens365.totals.reduce((a, t) => a + (Number(t.count) || 0), 0);
-  
-  // Fetch real-time active users
-  let activeNow = 0;
-  try {
-    const activeRes = await fetch('/admin/active-now', {
-      headers: { 'Accept': 'application/json' }
-    });
-    if (activeRes.ok) {
-      const activeData = await activeRes.json();
-      activeNow = activeData.active_count || 0;
-    }
-  } catch (e) {
-    console.warn('[Dashboard] Failed to fetch active-now:', e);
-  }
-
-  // Calculate CTR
-  const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
-  const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
-  const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100).toFixed(2) : '0.00';
-
-  // Top row: Key business metrics (3 cards)
-  // Unique installs (one per machine) from /admin/installs (privacy: one-way hash, no raw IDs).
-  let installsTotal = 0;
-  try {
-    const ir = await fetch('/admin/installs', { headers: { 'Accept': 'application/json' } });
-    const ij = ir.ok ? await ir.json() : null;
-    installsTotal = Number(ij?.installs_total || 0);
-  } catch (_) {}
-  grid.appendChild(kpiCard('Unique installs', fmtNumber(installsTotal), { kind: 'flat', text: 'One per machine' }));
-  const activeCard = kpiCard('Active now', fmtNumber(activeNow), { kind: 'flat', text: 'Real-time sessions' });
-  const activeValueEl = activeCard.querySelector('[data-kpi-value]');
-  grid.appendChild(activeCard);
-  grid.appendChild(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens)));
-
-  // Keep Active now updated without manual refresh (2s polling).
-  const __dashToken = currentRenderToken;
-  if (activeValueEl) {
-    const tick = async () => {
-      if (__dashToken != currentRenderToken) return; // route changed
-      try {
-        const r = await fetch('/admin/active-now', { headers: { 'Accept': 'application/json' } });
-        const j = r.ok ? await r.json() : null;
-        const n = Number(j?.active_count || 0);
-        activeValueEl.textContent = fmtNumber(n);
-      } catch (e) {}
-    };
-    tick();
-    const iv = setInterval(() => { tick(); }, 2000);
-    // Ensure it stops on route change
-    const stopIfRouteChanges = () => { if (__dashToken != currentRenderToken) { try { clearInterval(iv); } catch (_) {} window.removeEventListener('hashchange', stopIfRouteChanges); } };
-    window.addEventListener('hashchange', stopIfRouteChanges);
-  }
-
-  // Charts
+  // Charts placeholders (draw later)
   const opensCard = createEl('div', 'card chart');
   opensCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">App opens</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
   const opensCanvas = createEl('div', 'chartCanvas tall');
+  opensCanvas.innerHTML = '<div style="padding:20px; color:var(--muted); font-size:13px;">Loading chart…</div>';
   opensCard.appendChild(opensCanvas);
   grid.appendChild(opensCard);
 
-  // Bottom row: Top countries bar chart + CTR gauge
   const countriesCard = createEl('div', 'card chart half');
-  
-  // Header with "See more" button
   const countriesHeader = createEl('div', 'cardHeader');
   const countriesHeaderInfo = createEl('div');
   countriesHeaderInfo.innerHTML = `<div class="cardTitle">Top countries</div><div class="cardSub">App opens by country (last ${rangeDays} days)</div>`;
   countriesHeader.appendChild(countriesHeaderInfo);
-  
   const seeMoreBtn = createEl('button', 'btn btnGhost');
   seeMoreBtn.textContent = 'See more';
   seeMoreBtn.style.cssText = 'font-size:12px; padding:6px 12px;';
-  seeMoreBtn.addEventListener('click', () => {
-    openDrawer('All Countries — Users Ranking', (body) => {
-      body.style.padding = '0';
-      body.style.maxHeight = '70vh';
-      body.style.overflowY = 'auto';
-      const allContainer = createEl('div');
-      allContainer.style.cssText = 'padding:16px;';
-      
-      // Fetch and render all countries
-      const allCountries = topCountries(opens30.rows, 100); // Get top 100
-      const allCountryBars = allCountries.map(c => ({
-        label: `${getCountryFlag(c.label)} ${COUNTRY_NAMES[c.label] || c.label}`,
-        value: c.value,
-        countryCode: c.label
-      }));
-      
-      // Render as table for modal
-      const table = createEl('table');
-      table.style.cssText = 'width:100%; border-collapse:collapse;';
-      table.innerHTML = `
-        <thead>
-          <tr>
-            <th style="text-align:left; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Rank</th>
-            <th style="text-align:left; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Country</th>
-            <th style="text-align:right; padding:12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--stroke);">Users</th>
-          </tr>
-        </thead>
-      `;
-      const tbody = createEl('tbody');
-      
-      for (let i = 0; i < allCountryBars.length; i++) {
-        const row = createEl('tr');
-        row.style.cssText = 'border-bottom:1px solid var(--stroke);';
-        
-        const rankCell = createEl('td');
-        rankCell.style.cssText = 'padding:14px 12px; font-size:14px; font-weight:700; color:var(--primary);';
-        rankCell.textContent = `#${i + 1}`;
-        row.appendChild(rankCell);
-        
-        const countryCell = createEl('td');
-        countryCell.style.cssText = 'padding:14px 12px; font-size:14px;';
-        countryCell.textContent = allCountryBars[i].label;
-        row.appendChild(countryCell);
-        
-        const usersCell = createEl('td');
-        usersCell.style.cssText = 'padding:14px 12px; font-size:14px; text-align:right; font-weight:600;';
-        usersCell.textContent = fmtNumber(allCountryBars[i].value);
-        row.appendChild(usersCell);
-        
-        tbody.appendChild(row);
-      }
-      
-      table.appendChild(tbody);
-      allContainer.appendChild(table);
-      body.appendChild(allContainer);
-    });
-  });
+  seeMoreBtn.disabled = true;
   countriesHeader.appendChild(seeMoreBtn);
   countriesCard.appendChild(countriesHeader);
-  
   const countriesCanvas = createEl('div', 'chartCanvas');
+  countriesCanvas.innerHTML = '<div style="padding:20px; color:var(--muted); font-size:13px;">Loading…</div>';
   countriesCard.appendChild(countriesCanvas);
   grid.appendChild(countriesCard);
-  
-  // CTR as a circular gauge chart (positioned to the right of countries chart)
+
   const ctrCard = createEl('div', 'card chart half');
   ctrCard.innerHTML = `<div class="cardHeader"><div><div class="cardTitle">Click-through rate</div><div class="cardSub">Last ${rangeDays} days</div></div></div>`;
   const ctrCanvas = createEl('div');
+  ctrCanvas.innerHTML = '<div style="padding:20px; color:var(--muted); font-size:13px;">Loading…</div>';
   ctrCard.appendChild(ctrCanvas);
   grid.appendChild(ctrCard);
 
   root.appendChild(grid);
 
-  // Render charts after layout
-  requestAnimationFrame(() => {
-    renderLineChart(opensCanvas, seriesOpens);
-    renderGaugeChart(ctrCanvas, parseFloat(ctr), { clicks: totalClicks, impressions: totalShown });
-    
-    // Render top 5 countries by app users (app_open events) as bar chart
-    // Filter to only include current ads if in global view
-    const filteredOpensRows = filterByValidAds(opens30.rows);
-    const topC = topCountries(filteredOpensRows, 5); // Get top 5 countries from filtered app_open events
-    
-    // Add country flags and names for display
-    const countryBars = topC.map(c => ({
-      label: `${getCountryFlag(c.label)} ${COUNTRY_NAMES[c.label] || c.label}`,
-      value: c.value,
-      countryCode: c.label
-    }));
-    
-    renderBarChart(countriesCanvas, countryBars);
-  });
+  // Background load (do not block navigation).
+  void (async () => {
+    try {
+      // Kick off insights immediately (this is what drives the dashboard).
+      const insightsP = Promise.all([
+        fetchInsightsDaily(rangeDays, 'app_open', selectedAdId),
+        fetchInsightsDaily(rangeDays, 'ad_shown', selectedAdId),
+        fetchInsightsDaily(rangeDays, 'ad_clicked', selectedAdId),
+        fetchInsightsDaily(rangeDays, 'update_shown')
+      ]);
+
+      // Fetch ads list for the dropdown separately (do NOT block insights on this).
+      const adsP = (async () => {
+        try {
+          const adsResp = await apiJson('/admin/ad', { method: 'GET' });
+          if (dashToken !== currentRenderToken) return;
+          allAds = Array.isArray(adsResp.ads) ? adsResp.ads : [];
+          validAdIds = allAds.map(ad => String(ad.id));
+          adSelect.innerHTML = '<option value="">All ads (global)</option>';
+          for (const ad of allAds) {
+            const opt = document.createElement('option');
+            opt.value = ad.id;
+            opt.textContent = ad.title || ad.id;
+            if (selectedAdId && ad.id === selectedAdId) opt.selected = true;
+            adSelect.appendChild(opt);
+          }
+          adSelect.disabled = false;
+        } catch (_) {
+          // Dropdown stays disabled if ads list fails or is slow; dashboard still works.
+        }
+      })();
+
+      const [opensN, adShownN, adClickN, updateShownN] = await insightsP;
+      if (dashToken !== currentRenderToken) return;
+
+      // Insights API already filters deleted ads server-side; no need to fetch /admin/ad first.
+      const opensMap = sumByDayTotals(opensN.totals, 'app_open');
+      const adShownMap = sumByDayTotals(adShownN.totals, 'ad_shown');
+      const adClickMap = sumByDayTotals(adClickN.totals, 'ad_clicked');
+
+      const seriesOpens = normalizeDateDays(opensMap, rangeDays);
+      const seriesAdShown = normalizeDateDays(adShownMap, rangeDays);
+      const seriesAdClick = normalizeDateDays(adClickMap, rangeDays);
+
+      const todayIdx = seriesOpens.length - 1;
+      const todayOpens = seriesOpens[todayIdx]?.y || 0;
+      const ydayOpens = seriesOpens[todayIdx - 1]?.y || 0;
+
+      // Update KPIs
+      try { if (opensEl) opensEl.textContent = fmtNumber(todayOpens); } catch (_) {}
+      try { kpiOpens.replaceWith(kpiCard('Today\'s opens', fmtNumber(todayOpens), trendFrom(todayOpens, ydayOpens))); } catch (_) {}
+
+      // Active now + installs in parallel (don’t block charts).
+      void (async () => {
+        try {
+          const ir = await fetch(apiPath('/admin/installs'), { headers: { 'Accept': 'application/json' } });
+          const ij = ir.ok ? await ir.json() : null;
+          const installsTotal = Number(ij?.installs_total || 0);
+          if (dashToken !== currentRenderToken) return;
+          if (installsEl) installsEl.textContent = fmtNumber(installsTotal);
+        } catch (_) {}
+      })();
+
+      void (async () => {
+        try {
+          const r = await fetch(apiPath('/admin/active-now'), { headers: { 'Accept': 'application/json' } });
+          const j = r.ok ? await r.json() : null;
+          const n = Number(j?.active_count || 0);
+          if (dashToken !== currentRenderToken) return;
+          if (activeEl) activeEl.textContent = fmtNumber(n);
+        } catch (_) {}
+      })();
+
+      // Render charts after data is ready (yields to UI).
+      requestAnimationFrame(() => {
+        if (dashToken !== currentRenderToken) return;
+        try { renderLineChart(opensCanvas, seriesOpens); } catch (_) {}
+        const totalShown = seriesAdShown.reduce((a, p) => a + p.y, 0);
+        const totalClicks = seriesAdClick.reduce((a, p) => a + p.y, 0);
+        const ctr = totalShown > 0 ? ((totalClicks / totalShown) * 100) : 0;
+        try { renderGaugeChart(ctrCanvas, Number(ctr.toFixed(2)), { clicks: totalClicks, impressions: totalShown }); } catch (_) {}
+        // Countries chart uses opens rows; keep lightweight: build from totals rows if needed.
+        try {
+          const topC = topCountries(opensN.rows, 5);
+          const bars = topC.map(c => ({ label: `${getCountryFlag(c.label)} ${COUNTRY_NAMES[c.label] || c.label}`, value: c.value, countryCode: c.label }));
+          renderBarChart(countriesCanvas, bars);
+          seeMoreBtn.disabled = false;
+        } catch (_) {}
+      });
+
+      // Keep eslint happy about unused promise in some toolchains (we intentionally don't await adsP).
+      void adsP;
+    } catch (e) {
+    }
+  })();
+
+  // Return immediately (dashboard will hydrate in background).
+  return;
 }
 
 // fetchInsightsDaily is defined elsewhere - removed duplicate
@@ -2230,12 +2156,6 @@ async function renderUpdates(root) {
   root.innerHTML = '';
   const top = createEl('div', 'grid');
 
-  // #region agent log
-  try {
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderUpdates',message:'renderUpdates entered',data:{href:String(window.location.href)},timestamp:Date.now(),sessionId:'debug-session',runId:'updates-502-pre',hypothesisId:'H_UI_0'})}).catch(()=>{});
-  } catch (_) {}
-  // #endregion
-
   const headCard = createEl('div', 'card chart');
   const head = createEl('div', 'cardHeader');
   const left = createEl('div');
@@ -2511,7 +2431,7 @@ async function renderSystem(root) {
   const checks = await Promise.all([
     check('Admin session', async () => await apiJson('/admin/state', { method: 'GET' })),
     check('Insights', async () => await apiJson('/admin/insights?granularity=daily&days=7&event_type=app_open', { method: 'GET' })),
-    check('Public config', async () => await fetch('/config?app_version=1.0.0', { headers: { 'Cache-Control': 'no-cache' } }).then(r => {
+    check('Public config', async () => await fetch(apiPath('/config?app_version=1.0.0'), { headers: { 'Cache-Control': 'no-cache' } }).then(r => {
       if (!r.ok) throw new Error(`http_${r.status}`);
       return r.json();
     }))
@@ -2631,11 +2551,6 @@ async function renderRoute(route, params = null, opts = {}) {
     setRouteBusy(root, true);
   }
 
-  // #region agent log
-  try {
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderRoute',message:'route render start',data:{route,preserve,existingChildren:root.childElementCount},timestamp:Date.now(),sessionId:'debug-session',runId:'admin-refresh-v1',hypothesisId:'H_NAV_1'})}).catch(()=>{});
-  } catch (_) {}
-  // #endregion
   const t0 = Date.now();
 
   const rangeDays = clamp(Number($('rangeSelect').value || 30), 7, 180);
@@ -2644,17 +2559,41 @@ async function renderRoute(route, params = null, opts = {}) {
   const tmp = document.createElement('div');
   tmp.style.minHeight = '1px';
 
-  // Render (async operation)
-  if (route === 'dashboard') await renderDashboard(tmp, rangeDays, params);
-  else if (route === 'ads') await renderAds(tmp);
-  else if (route === 'updates') await renderUpdates(tmp);
-  else await renderDashboard(tmp, rangeDays, params);
+  try {
+    // Render (async operation)
+    if (route === 'dashboard') await renderDashboard(tmp, rangeDays, params);
+    else if (route === 'ads') await renderAds(tmp);
+    else if (route === 'updates') await renderUpdates(tmp);
+    else await renderDashboard(tmp, rangeDays, params);
+  } catch (e) {
+    // Avoid "frozen" UI: show a friendly error + keep navigation responsive.
+    try {
+      tmp.innerHTML = '';
+      const c = card('Unable to load', 'The server returned an error. Try refresh or navigate to another section.');
+      const p = createEl('div');
+      p.style.marginTop = '12px';
+      p.style.color = 'var(--muted)';
+      p.style.fontSize = '13px';
+      p.textContent = String(e?.message || 'server_error');
+      c.appendChild(p);
+      const actions = createEl('div', 'cardActions');
+      const retry = createEl('button', 'btn btnPrimary');
+      retry.type = 'button';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => { renderRoute(route, params, { preserve: true }).catch(() => {}); });
+      actions.appendChild(retry);
+      c.appendChild(actions);
+      tmp.appendChild(c);
+    } catch (_) {}
+  } finally {
+    // Ensure the busy state never sticks on errors.
+    try { if (preserve) setRouteBusy(root, false); } catch (_) {}
+  }
 
   // Check if we're still the current route
   
   if (myToken !== currentRenderToken) {
     // User already navigated away - discard this render
-    if (preserve) setRouteBusy(root, false);
     return;
   }
 
@@ -2668,14 +2607,6 @@ async function renderRoute(route, params = null, opts = {}) {
     root.innerHTML = '';
     root.appendChild(tmp);
   }
-  if (preserve) setRouteBusy(root, false);
-
-  // #region agent log
-  try {
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'control.entry.js:renderRoute',message:'route render swapped',data:{route,preserve,ms:(Date.now()-t0),newChildren:root.childElementCount},timestamp:Date.now(),sessionId:'debug-session',runId:'admin-refresh-v1',hypothesisId:'H_NAV_2'})}).catch(()=>{});
-  } catch (_) {}
-  // #endregion
-
   __didInitialRouteRender = true;
 }
 

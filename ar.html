@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Primary Meta Tags -->
+    <title>OneTV - بث الأفلام والمسلسلات | تطبيق ترفيه مجاني</title>
+    <meta name="title" content="OneTV - بث الأفلام والمسلسلات | تطبيق ترفيه مجاني">
+    <meta name="description" content="يقدم OneTV تجربة ترفيهية آمنة وحديثة وسلسة. مع واجهة سهلة الاستخدام ومكتبة محتوى متنوعة، استمتع بأفلامك ومسلسلاتك المفضلة على جميع أجهزتك.">
+    <meta name="keywords" content="OneTV, تطبيق بث, أفلام, مسلسلات, ترفيه, تطبيق ماك, تطبيق ويندوز, مشغل وسائط">
+    <meta name="author" content="OneTV">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://onetv.media/ar.html">
+    
+    <!-- Hreflang Tags for SEO -->
+    <link rel="alternate" hreflang="en" href="https://onetv.media/">
+    <link rel="alternate" hreflang="es" href="https://onetv.media/es.html">
+    <link rel="alternate" hreflang="ar" href="https://onetv.media/ar.html">
+    <link rel="alternate" hreflang="x-default" href="https://onetv.media/">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+    <link rel="shortcut icon" href="favicon.png">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://onetv.media/ar.html">
+    <meta property="og:title" content="OneTV - بث الأفلام والمسلسلات">
+    <meta property="og:description" content="يقدم OneTV تجربة ترفيهية آمنة وحديثة وسلسة. استمتع بمحتواك المفضل على جميع أجهزتك.">
+    <meta property="og:image" content="https://onetv.media/logo.png">
+    <meta property="og:site_name" content="OneTV">
+    <meta property="og:locale" content="ar_AR">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://onetv.media/ar.html">
+    <meta property="twitter:title" content="OneTV - بث الأفلام والمسلسلات">
+    <meta property="twitter:description" content="يقدم OneTV تجربة ترفيهية آمنة وحديثة وسلسة.">
+    <meta property="twitter:image" content="https://onetv.media/logo.png">
+    
+    <meta name="theme-color" content="#ffd700">
+    
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "OneTV",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": ["macOS", "Windows"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "تطبيق بث مجاني للأفلام والمسلسلات غير المحدودة. منصة تعطي الأولوية للخصوصية بدون حاجة لحساب.",
+      "inLanguage": "ar",
+      "softwareVersion": "1.0.0",
+      "downloadUrl": "https://onetv.media/ar.html#download",
+      "screenshot": "https://onetv.media/logo.png",
+      "author": {
+        "@type": "Organization",
+        "name": "OneTV",
+        "url": "https://onetv.media",
+        "logo": "https://onetv.media/logo.png"
+      }
+    }
+    </script>
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style-rtl.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar" role="navigation" aria-label="التنقل الرئيسي">
+        <div class="nav-container">
+            <div class="logo">
+                <img src="logo.png" alt="شعار OneTV" class="logo-icon">
+                <span class="logo-text">OneTV</span>
+            </div>
+            <div class="nav-links">
+                <a href="#home">الرئيسية</a>
+                <a href="#features">الميزات</a>
+                <a href="#addon-sdk">SDK الإضافات</a>
+                <div class="language-selector">
+                    <button class="lang-btn" id="lang-btn">🌐 AR</button>
+                    <div class="lang-dropdown" id="lang-dropdown">
+                        <a href="/">English</a>
+                        <a href="/es.html">Español</a>
+                        <a href="/ar.html" class="active">العربية</a>
+                    </div>
+                </div>
+                <a href="#download" class="btn-nav-download">تحميل</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-main" id="home">
+        <div class="hero-content-wrapper">
+            <div class="hero-text-section">
+                <h1 class="hero-title">حرية البث</h1>
+                <p class="hero-subtitle">يستمتع به ملايين المستخدمين حول العالم</p>
+                
+                <div class="hero-cta">
+                    <h3>حمّل ONETV الآن</h3>
+                    <div class="hero-download-buttons">
+                        <button class="btn-hero-download btn-mac" id="hero-btn-mac">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.09997 22C7.78997 22.05 6.79997 20.68 5.95997 19.47C4.24997 17 2.93997 12.45 4.69997 9.39C5.56997 7.87 7.12997 6.91 8.81997 6.88C10.1 6.85 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.09 16.67C20.06 16.74 19.67 18.11 18.71 19.5ZM13 3.5C13.73 2.67 14.94 2.04 15.94 2C16.07 3.17 15.6 4.35 14.9 5.19C14.21 6.04 13.07 6.7 11.95 6.61C11.8 5.46 12.36 4.26 13 3.5Z"/>
+                            </svg>
+                            تحميل لـ MacOS
+                        </button>
+                        <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-Setup-1.0.0.zip" class="btn-hero-download btn-other" download>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 5.45001V11.5H10.5V3.95001L3 5.45001ZM3 18.55L10.5 20.05V12.5H3V18.55ZM11.5 20.18L21 22V12.5H11.5V20.18ZM21 11.5V2.00001L11.5 3.82001V11.5H21Z"/>
+                            </svg>
+                            تحميل لـ Windows
+                        </a>
+                    </div>
+
+                    <!-- Mac Dropdown -->
+                    <div class="mac-dropdown-hero" id="mac-dropdown-hero" hidden>
+                        <a class="mac-dropdown-item" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0-arm64.dmg" download>
+                            <div class="mac-item-content">
+                                <div class="mac-item-main">Apple Silicon</div>
+                                <div class="mac-item-sub">M1 • M2 • M3 • M4</div>
+                            </div>
+                            <span class="mac-badge mac-badge-rec">موصى به</span>
+                        </a>
+                        <a class="mac-dropdown-item" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0.dmg" download>
+                            <div class="mac-item-content">
+                                <div class="mac-item-main">Intel Mac</div>
+                                <div class="mac-item-sub">2020 وما قبل</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-visual-section">
+                <img src="3DTablet.png" alt="واجهة تطبيق OneTV" class="hero-tablet-image">
+            </div>
+        </div>
+
+        <!-- Decorative Background -->
+        <div class="hero-posters-bg">
+            <img src="horizontalPosters.png" alt="" aria-hidden="true">
+        </div>
+    </section>
+
+    <!-- Description Section -->
+    <section class="description-section">
+        <div class="container">
+            <div class="description-content">
+                <h2>شاهد واستمتع</h2>
+                <p class="description-lead">OneTV يجعل الأمر في غاية السهولة</p>
+                <p class="description-text">
+                    يقدم OneTV تجربة ترفيهية آمنة وحديثة وسلسة. مع واجهة سهلة الاستخدام ومكتبة محتوى متنوعة، بما في ذلك دعم 4K HDR، يمكن للمستخدمين الاستمتاع بأفلامهم ومسلسلاتهم المفضلة على جميع أجهزتهم. ومع التزامه بالأمان، يعد OneTV الخيار الأمثل لتجربة بث عالية الجودة خالية من القلق.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <h2 class="section-heading">جميع الميزات</h2>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <h3>آمن وخاص</h3>
+                    <p>خصوصيتك هي أولويتنا. يحافظ OneTV على تجربة المشاهدة آمنة وخاصة بدون جمع بيانات أو تتبع.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M12 16v-4"></path>
+                            <path d="M12 8h.01"></path>
+                        </svg>
+                    </div>
+                    <h3>سهل الاستخدام</h3>
+                    <p>تم تصميم OneTV ليكون سهل الاستخدام. مع واجهة نظيفة وبديهية يمكنك التنقل بسهولة والعثور على المحتوى الذي تريد مشاهدته.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                            <polyline points="17 2 12 7 7 2"></polyline>
+                        </svg>
+                    </div>
+                    <h3>جودة 4K HDR</h3>
+                    <p>استمتع بجودة صورة مذهلة مع دعم محتوى 4K HDR. استمتع بمرئيات واضحة وألوان نابضة بالحياة.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                    </div>
+                    <h3>سلس عبر جميع الأجهزة</h3>
+                    <p>متوفر لنظامي Windows و Mac، يوفر OneTV تجربة بث سلسة مع واجهة سهلة الاستخدام عبر جميع أجهزتك.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+                        </svg>
+                    </div>
+                    <h3>بث فوري</h3>
+                    <p>ابدأ المشاهدة على الفور مع بث سريع وحد أدنى من التخزين المؤقت. لا انتظار، فقط ترفيه خالص.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                        </svg>
+                    </div>
+                    <h3>لا يتطلب اشتراك</h3>
+                    <p>استمتع بترفيه غير محدود بدون رسوم شهرية، لا حاجة لبطاقة ائتمان، ولا حاجة لحساب للبدء في المشاهدة.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Addon SDK Section -->
+    <section class="addon-sdk-section" id="addon-sdk">
+        <div class="container">
+            <div class="sdk-header">
+                <h2 class="sdk-title">لماذا إنشاء إضافة؟</h2>
+            </div>
+
+            <div class="sdk-content">
+                <div class="sdk-intro-card">
+                    <div class="sdk-intro-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                    </div>
+                    <h3>استمتع وحقق دخلاً من عملك</h3>
+                    <p>استخدم مهاراتك ولغة البرمجة المفضلة لديك لبناء شيء رائع واربح دولارات حقيقية!</p>
+                </div>
+
+                <div class="sdk-features-grid">
+                    <div class="sdk-feature">
+                        <div class="sdk-feature-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                        </div>
+                        <h4>نمطي من الأساس</h4>
+                        <p>SDK الإضافات OneTV مكتوب بلغة JavaScript بطريقة نمطية تمامًا، مما يتيح لك اختيار الوظائف التي تريد استخدامها.</p>
+                    </div>
+
+                    <div class="sdk-feature">
+                        <div class="sdk-feature-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                            </svg>
+                        </div>
+                        <h4>محتوى الفيديو المفضل لديك</h4>
+                        <p>قم بتوصيل محتوى الفيديو المفضل لديك بمنصة OneTV الفريدة! قم ببناء إضافات توفر أفلام ومسلسلات وتلفزيون مباشر أو أي محتوى تريده.</p>
+                    </div>
+
+                    <div class="sdk-feature">
+                        <div class="sdk-feature-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </div>
+                        <h4>الوصول إلى ملايين المستخدمين</h4>
+                        <p>اعرض عملك لملايين مستخدمي OneTV حول العالم! شارك إضافاتك وكن جزءًا من مجتمع المطورين لدينا.</p>
+                    </div>
+                </div>
+
+                <div class="sdk-install">
+                    <h3>تثبيت SDK الإضافات</h3>
+                    <div class="install-command">
+                        <code>npm install -g onetv-addon-sdk</code>
+                        <button class="btn-copy" onclick="navigator.clipboard.writeText('npm install -g onetv-addon-sdk')" title="نسخ إلى الحافظة">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="sdk-links">
+                        <a href="https://github.com/kanz10354/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="btn-sdk-link">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                            </svg>
+                            الوثائق
+                        </a>
+                        <a href="https://www.npmjs.com/package/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="btn-sdk-link">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0v1.336H8.001V8.667h5.334v5.332h-2.669v-.001zm12.001 0h-1.33v-4h-1.336v4h-1.335v-4h-1.33v4h-2.671V8.667h8.002v5.331zM10.665 10H12v2.667h-1.335V10z"/>
+                            </svg>
+                            حزمة npm
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section class="download-section" id="download">
+        <div class="container">
+            <h2>متوفر على</h2>
+            
+            <div class="download-platforms">
+                <div class="platform-card">
+                    <div class="platform-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 5.45001V11.5H10.5V3.95001L3 5.45001ZM3 18.55L10.5 20.05V12.5H3V18.55ZM11.5 20.18L21 22V12.5H11.5V20.18ZM21 11.5V2.00001L11.5 3.82001V11.5H21Z"/>
+                        </svg>
+                    </div>
+                    <h3>OneTV لنظام Windows</h3>
+                    <div class="platform-buttons">
+                        <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-Setup-1.0.0.zip" class="btn-platform-download" download>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            تحميل لنظام Windows
+                        </a>
+                    </div>
+                </div>
+
+                <div class="platform-card">
+                    <div class="platform-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.09997 22C7.78997 22.05 6.79997 20.68 5.95997 19.47C4.24997 17 2.93997 12.45 4.69997 9.39C5.56997 7.87 7.12997 6.91 8.81997 6.88C10.1 6.85 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.09 16.67C20.06 16.74 19.67 18.11 18.71 19.5ZM13 3.5C13.73 2.67 14.94 2.04 15.94 2C16.07 3.17 15.6 4.35 14.9 5.19C14.21 6.04 13.07 6.7 11.95 6.61C11.8 5.46 12.36 4.26 13 3.5Z"/>
+                        </svg>
+                    </div>
+                    <h3>OneTV لنظام macOS</h3>
+                    <div class="platform-buttons">
+                        <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0-arm64.dmg" class="btn-platform-download" download>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Apple Silicon
+                        </a>
+                        <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0.dmg" class="btn-platform-download btn-secondary" download>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Intel Mac
+                        </a>
+                    </div>
+                    <p class="platform-note">للحصول على أفضل أداء، نوصي باستخدام أحدث إصدار متاح من تطبيقات OneTV.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p>&copy; <span id="current-year"></span> OneTV. جميع الحقوق محفوظة.</p>
+                <nav class="footer-links">
+                    <a href="/terms.html">شروط الخدمة</a>
+                    <span>•</span>
+                    <a href="/privacy.html">سياسة الخصوصية</a>
+                </nav>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

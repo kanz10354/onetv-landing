@@ -15,7 +15,7 @@ function getToken() {
 }
 
 async function resetPassword(token, newPassword) {
-  const res = await fetch('/admin/reset', {
+  const res = await fetch('/api/admin/reset', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

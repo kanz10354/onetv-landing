@@ -3,16 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name='admaven-placement' content='Bqjw9qTY4'>
     
     <!-- Primary Meta Tags -->
-    <title>OneTV - Free Streaming App for Movies & TV Shows | Download for Mac & Windows</title>
-    <meta name="title" content="OneTV - Free Streaming App for Movies & TV Shows | Download for Mac & Windows">
-    <meta name="description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac (Apple Silicon & Intel) and Windows. Privacy-first, no account required. Stream the latest cinema releases instantly.">
-    <meta name="keywords" content="OneTV, streaming app, free movies, tv shows, download streaming app, mac streaming app, windows streaming app, free streaming, cinema app, movie player, tv player, stremio alternative, media player, video streaming">
+    <title>OneTV - Stream Movies & TV Shows | Free Entertainment App</title>
+    <meta name="title" content="OneTV - Stream Movies & TV Shows | Free Entertainment App">
+    <meta name="description" content="OneTV offers a secure, modern and seamless entertainment experience. With its easy-to-use interface and diverse content library, enjoy your favorite movies and TV shows across all devices.">
+    <meta name="keywords" content="OneTV, streaming app, movies, tv shows, entertainment, mac app, windows app, media player">
     <meta name="author" content="OneTV">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://onetv.media/">
+    
+    <!-- Hreflang Tags for SEO -->
+    <link rel="alternate" hreflang="en" href="https://onetv.media/">
+    <link rel="alternate" hreflang="es" href="https://onetv.media/es.html">
+    <link rel="alternate" hreflang="ar" href="https://onetv.media/ar.html">
+    <link rel="alternate" hreflang="x-default" href="https://onetv.media/">
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
@@ -23,65 +28,22 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://onetv.media/">
-    <meta property="og:title" content="OneTV - Free Streaming App for Movies & TV Shows">
-    <meta property="og:description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac & Windows. Privacy-first, no account required.">
+    <meta property="og:title" content="OneTV - Stream Movies & TV Shows">
+    <meta property="og:description" content="OneTV offers a secure, modern and seamless entertainment experience. Enjoy your favorite content across all your devices.">
     <meta property="og:image" content="https://onetv.media/logo.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
     <meta property="og:site_name" content="OneTV">
     <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="es_ES">
+    <meta property="og:locale:alternate" content="ar_AR">
     
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://onetv.media/">
-    <meta property="twitter:title" content="OneTV - Free Streaming App for Movies & TV Shows">
-    <meta property="twitter:description" content="Download OneTV - The ultimate free streaming app for unlimited movies and TV shows. Available for Mac & Windows. Privacy-first, no account required.">
+    <meta property="twitter:title" content="OneTV - Stream Movies & TV Shows">
+    <meta property="twitter:description" content="OneTV offers a secure, modern and seamless entertainment experience.">
     <meta property="twitter:image" content="https://onetv.media/logo.png">
     
-    <!-- Additional SEO Meta Tags -->
     <meta name="theme-color" content="#ffd700">
-    <meta name="msapplication-TileColor" content="#ffd700">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="OneTV">
-    <meta name="application-name" content="OneTV">
-    <meta name="format-detection" content="telephone=no">
-    
-    <!-- Structured Data (JSON-LD) -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "OneTV",
-      "applicationCategory": "MultimediaApplication",
-      "operatingSystem": ["macOS", "Windows"],
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "description": "Free streaming app for unlimited movies and TV shows. Privacy-first platform with no account required.",
-      "softwareVersion": "1.0.0",
-      "downloadUrl": "https://onetv.media/#download",
-      "screenshot": "https://onetv.media/logo.png",
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.8",
-        "ratingCount": "1250"
-      },
-      "author": {
-        "@type": "Organization",
-        "name": "OneTV",
-        "url": "https://onetv.media",
-        "logo": "https://onetv.media/logo.png",
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "email": "support@onetv.media",
-          "contactType": "Customer Support"
-        }
-      }
-    }
-    </script>
     
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -94,196 +56,59 @@
         <div class="nav-container">
             <div class="logo">
                 <img src="logo.png" alt="OneTV Logo" class="logo-icon">
-                <span style="font-size: 2rem; font-weight: 900; color: #ffd700; letter-spacing: -1px;">OneTV</span>
+                <span class="logo-text">OneTV</span>
             </div>
             <div class="nav-links">
-                <a href="#addon-sdk" class="btn-addon-sdk">Addon SDK</a>
-                <a href="#download" class="btn-download-small">Download</a>
+                <a href="#home">Home</a>
+                <a href="#features">Features</a>
+                <a href="#addon-sdk">Addon SDK</a>
+                <div class="language-selector">
+                    <button class="lang-btn" id="lang-btn">🌐 EN</button>
+                    <div class="lang-dropdown" id="lang-dropdown">
+                        <a href="/" class="active">English</a>
+                        <a href="/es.html">Español</a>
+                        <a href="/ar.html">العربية</a>
+                    </div>
+                </div>
+                <a href="#download" class="btn-nav-download">Download</a>
             </div>
         </div>
     </nav>
 
-    <!-- SEO H1 (visually hidden) -->
-    <h1 style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;">
-        OneTV - Free Streaming App for Unlimited Movies and TV Shows on Mac and Windows
-    </h1>
-
-    <!-- Hero Section - Dynamic Movie Carousel -->
-    <section class="hero" id="hero" role="banner" aria-label="Featured Movie">
-        <div class="hero-bg"></div>
-        <div class="hero-gradient"></div>
-        
-        <div class="hero-content">
-            <div class="hero-text">
-                <h2 class="hero-title" id="heroTitle">Loading...</h2>
-                <div class="hero-meta" id="heroMeta">
-                    <span class="year"></span>
-                    <span class="duration"></span>
-                    <span class="rating">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 17.27L18.18 21L16.54 13.97L22 9.24L14.81 8.63L12 2L9.19 8.63L2 9.24L7.46 13.97L5.82 21L12 17.27Z"/>
-                        </svg>
-                        <span class="rating-value"></span>
-                    </span>
-                    <span class="imdb-badge">IMDb</span>
-                </div>
-                <div class="hero-info" id="heroInfo">
-                    <p class="genres"></p>
-                    <p class="cast"></p>
-                </div>
-                <p class="hero-description" id="heroDescription">Loading description...</p>
+    <!-- Hero Section -->
+    <section class="hero-main" id="home">
+        <div class="hero-content-wrapper">
+            <div class="hero-text-section">
+                <h1 class="hero-title">Freedom To Stream</h1>
+                <p class="hero-subtitle">Enjoyed by millions of users worldwide</p>
                 
-                <div class="hero-actions">
-                    <button class="btn-watch-now" onclick="scrollToDownload()">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M8 5v14l11-7z"/>
-                        </svg>
-                        Watch Now
-                    </button>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Navigation Arrows -->
-        <button class="hero-nav prev" onclick="previousMovie()">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
-            </svg>
-        </button>
-        <button class="hero-nav next" onclick="nextMovie()">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-            </svg>
-        </button>
-    </section>
-
-    <!-- 3D Carousel Section -->
-    <section class="carousel-section" aria-label="Featured Movies Gallery">
-        <div class="container">
-            <h2 class="carousel-title">Watch the latest cinema releases - Free in OneTV</h2>
-            <div class="carousel-3d" id="carousel3d" role="region" aria-label="Movie carousel">
-                <!-- Movies will be loaded here dynamically -->
-            </div>
-        </div>
-    </section>
-
-    <!-- Addon SDK Section -->
-    <section class="addon-sdk-section" id="addon-sdk" aria-labelledby="sdk-heading">
-        <div class="sdk-hero">
-            <div class="container">
-                <h2 id="sdk-heading" class="sdk-title">Build Addons for OneTV</h2>
-                <p class="sdk-subtitle">Create powerful addons and extend OneTV with your own content sources</p>
-                
-                <div class="sdk-install-box">
-                    <div class="install-command">
-                        <code>npm install -g onetv-addon-sdk</code>
-                        <button class="btn-copy" onclick="navigator.clipboard.writeText('npm install -g onetv-addon-sdk')" title="Copy to clipboard">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                <div class="hero-cta">
+                    <h3>DOWNLOAD ONETV NOW</h3>
+                    <div class="hero-download-buttons">
+                        <button class="btn-hero-download btn-mac" id="hero-btn-mac">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.09997 22C7.78997 22.05 6.79997 20.68 5.95997 19.47C4.24997 17 2.93997 12.45 4.69997 9.39C5.56997 7.87 7.12997 6.91 8.81997 6.88C10.1 6.85 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.09 16.67C20.06 16.74 19.67 18.11 18.71 19.5ZM13 3.5C13.73 2.67 14.94 2.04 15.94 2C16.07 3.17 15.6 4.35 14.9 5.19C14.21 6.04 13.07 6.7 11.95 6.61C11.8 5.46 12.36 4.26 13 3.5Z"/>
                             </svg>
+                            MacOS Download
                         </button>
-                    </div>
-                    <div class="sdk-quick-links">
-                        <a href="https://github.com/kanz10354/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="btn-sdk-link">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-Setup-1.0.0.zip" class="btn-hero-download btn-other" download>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 5.45001V11.5H10.5V3.95001L3 5.45001ZM3 18.55L10.5 20.05V12.5H3V18.55ZM11.5 20.18L21 22V12.5H11.5V20.18ZM21 11.5V2.00001L11.5 3.82001V11.5H21Z"/>
                             </svg>
-                            Documentation
-                        </a>
-                        <a href="https://www.npmjs.com/package/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="btn-sdk-link">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0v1.336H8.001V8.667h5.334v5.332h-2.669v-.001zm12.001 0h-1.33v-4h-1.336v4h-1.335v-4h-1.33v4h-2.671V8.667h8.002v5.331zM10.665 10H12v2.667h-1.335V10z"/>
-                            </svg>
-                            npm Package
+                            Download for Windows
                         </a>
                     </div>
-                </div>
-            </div>
-        </div>
 
-        <div class="sdk-features">
-            <div class="container">
-                <div class="sdk-grid">
-                    <div class="sdk-feature-card">
-                        <div class="feature-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="3" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="14" width="7" height="7"></rect>
-                                <rect x="3" y="14" width="7" height="7"></rect>
-                            </svg>
-                        </div>
-                        <h3>Modular From The Ground Up</h3>
-                        <p>OneTV Addon SDK is written in JavaScript in a completely modular fashion, allowing you to pick and choose the functionality you'd like to use.</p>
-                    </div>
-
-                    <div class="sdk-feature-card">
-                        <div class="feature-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                                <path d="M2 17l10 5 10-5"></path>
-                                <path d="M2 12l10 5 10-5"></path>
-                            </svg>
-                        </div>
-                        <h3>Your favorite video entertainment</h3>
-                        <p>Plug your favorite video content to the unique OneTV platform! Build addons that provide movies, series, live TV, or any content you want.</p>
-                    </div>
-
-                    <div class="sdk-feature-card">
-                        <div class="feature-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <path d="M12 16v-4"></path>
-                                <path d="M12 8h.01"></path>
-                            </svg>
-                        </div>
-                        <h3>Have fun and monetize your work</h3>
-                        <p>Put your skills and favorite coding language in use to build something cool and win real dollars!</p>
-                    </div>
-
-                    <div class="sdk-feature-card">
-                        <div class="feature-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                            </svg>
-                        </div>
-                        <h3>Reach millions of users</h3>
-                        <p>Show your work to millions of OneTV users around the world! Share your addons and become part of our developer community.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Download CTA -->
-    <section class="download-cta" id="download" aria-labelledby="download-heading">
-        <div class="container">
-            <h2 id="download-heading" style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;">
-                Download OneTV for Mac and Windows
-            </h2>
-            <div class="download-buttons">
-                <div class="download-mac" id="download-mac">
-                    <button class="btn-download btn-download-mac" id="btn-mac" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mac-dropdown">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.09997 22C7.78997 22.05 6.79997 20.68 5.95997 19.47C4.24997 17 2.93997 12.45 4.69997 9.39C5.56997 7.87 7.12997 6.91 8.81997 6.88C10.1 6.85 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.09 16.67C20.06 16.74 19.67 18.11 18.71 19.5ZM13 3.5C13.73 2.67 14.94 2.04 15.94 2C16.07 3.17 15.6 4.35 14.9 5.19C14.21 6.04 13.07 6.7 11.95 6.61C11.8 5.46 12.36 4.26 13 3.5Z" fill="currentColor"/>
-                        </svg>
-                        Download for Mac
-                        <span class="btn-caret" aria-hidden="true">▾</span>
-                    </button>
-
-                    <div class="mac-dropdown" id="mac-dropdown" role="menu" aria-label="Mac downloads" hidden>
-                        <a class="mac-dropdown-item" role="menuitem" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0-arm64.dmg" download>
+                    <!-- Mac Dropdown -->
+                    <div class="mac-dropdown-hero" id="mac-dropdown-hero" hidden>
+                        <a class="mac-dropdown-item" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0-arm64.dmg" download>
                             <div class="mac-item-content">
                                 <div class="mac-item-main">Apple Silicon</div>
-                                <div class="mac-item-sub">M1 • M2 • M3</div>
+                                <div class="mac-item-sub">M1 • M2 • M3 • M4</div>
                             </div>
                             <span class="mac-badge mac-badge-rec">Recommended</span>
                         </a>
-                        <a class="mac-dropdown-item" role="menuitem" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0.dmg" download>
+                        <a class="mac-dropdown-item" href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0.dmg" download>
                             <div class="mac-item-content">
                                 <div class="mac-item-main">Intel Mac</div>
                                 <div class="mac-item-sub">2020 and earlier</div>
@@ -291,28 +116,186 @@
                         </a>
                     </div>
                 </div>
-
-                <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-Setup-1.0.0.zip" class="btn-download" id="btn-windows" download>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M3 5.45001V11.5H10.5V3.95001L3 5.45001ZM3 18.55L10.5 20.05V12.5H3V18.55ZM11.5 20.18L21 22V12.5H11.5V20.18ZM21 11.5V2.00001L11.5 3.82001V11.5H21Z" fill="currentColor"/>
-                    </svg>
-                    Download for Windows
-                </a>
             </div>
-            
+
+            <div class="hero-visual-section">
+                <img src="3DTablet.png" alt="OneTV App Interface" class="hero-tablet-image">
+            </div>
+        </div>
+
+        <!-- Decorative Background -->
+        <div class="hero-posters-bg">
+            <img src="horizontalPosters.png" alt="" aria-hidden="true">
+        </div>
+    </section>
+
+    <!-- Description Section -->
+    <section class="description-section">
+        <div class="container">
+            <div class="description-content">
+                <h2>Watch & Enjoy</h2>
+                <p class="description-lead">OneTV makes it a piece of cake</p>
+                <p class="description-text">
+                    OneTV offers a secure, modern and seamless entertainment experience. With its easy-to-use interface and diverse content library, including 4K HDR support, users can enjoy their favorite movies and TV shows across all their devices. And with its commitment to security, OneTV is the ultimate choice for a worry-free, high-quality streaming experience.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <div class="features-showcase">
+                <div class="feature-item">
+                    <div class="feature-icon-modern">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <h3>Secure & Private</h3>
+                </div>
+
+                <div class="feature-item">
+                    <div class="feature-icon-modern">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                            <polyline points="17 2 12 7 7 2"></polyline>
+                        </svg>
+                    </div>
+                    <h3>4K HDR Quality</h3>
+                </div>
+
+                <div class="feature-item">
+                    <div class="feature-icon-modern">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                    </div>
+                    <h3>Cross-Platform</h3>
+                </div>
+
+                <div class="feature-item">
+                    <div class="feature-icon-modern">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                        </svg>
+                    </div>
+                    <h3>Free Forever</h3>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Addon SDK Section -->
+    <section class="addon-sdk-section" id="addon-sdk">
+        <div class="container">
+            <div class="sdk-hero">
+                <h2>Build for OneTV</h2>
+                <p>Create addons and reach millions of users worldwide</p>
+            </div>
+
+            <div class="sdk-grid">
+                <div class="sdk-card">
+                    <div class="sdk-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                    </div>
+                    <h3>JavaScript SDK</h3>
+                    <p>Modern, modular SDK for rapid development</p>
+                </div>
+
+                <div class="sdk-card">
+                    <div class="sdk-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                    <h3>Global Reach</h3>
+                    <p>Connect with millions of OneTV users</p>
+                </div>
+
+                <div class="sdk-card">
+                    <div class="sdk-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                    </div>
+                    <h3>Monetize</h3>
+                    <p>Turn your creativity into revenue</p>
+                </div>
+            </div>
+
+            <div class="sdk-install-modern">
+                <div class="install-box">
+                    <code>npm install -g onetv-addon-sdk</code>
+                    <button class="btn-copy-modern" onclick="navigator.clipboard.writeText('npm install -g onetv-addon-sdk')" title="Copy">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="sdk-links-modern">
+                    <a href="https://github.com/kanz10354/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="sdk-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                        Docs
+                    </a>
+                    <a href="https://www.npmjs.com/package/onetv-addon-sdk" target="_blank" rel="noopener noreferrer" class="sdk-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0v1.336H8.001V8.667h5.334v5.332h-2.669v-.001zm12.001 0h-1.33v-4h-1.336v4h-1.335v-4h-1.33v4h-2.671V8.667h8.002v5.331zM10.665 10H12v2.667h-1.335V10z"/>
+                        </svg>
+                        npm
+                    </a>
+                </div>
+            </div>
         </div>
     </section>
 
     <!-- Footer -->
-    <footer class="footer" role="contentinfo">
+    <footer class="footer">
         <div class="container">
-            <div class="footer-content">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="100" height="100" rx="20" fill="#f5c518"/>
+                            <path d="M30 35h10l5 20 5-20h10L50 70 30 35z" fill="#000"/>
+                            <circle cx="70" cy="52" r="8" fill="#000"/>
+                        </svg>
+                        <span>OneTV</span>
+                    </div>
+                    <p>Freedom to Stream</p>
+                </div>
+                <div class="footer-links-group">
+                    <h4>Product</h4>
+                    <a href="#features">Features</a>
+                    <a href="#addon-sdk">Addon SDK</a>
+                </div>
+                <div class="footer-links-group">
+                    <h4>Legal</h4>
+                    <a href="/privacy.html">Privacy Policy</a>
+                    <a href="/terms.html">Terms of Service</a>
+                </div>
+                <div class="footer-links-group">
+                    <h4>Download</h4>
+                    <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-1.0.0-arm64.dmg">Mac (Apple Silicon)</a>
+                    <a href="https://github.com/kanz10354/OneTV/raw/main/OneTV-Setup-1.0.0.zip">Windows</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
                 <p>&copy; <span id="current-year"></span> OneTV. All rights reserved.</p>
-                <nav class="footer-links" aria-label="Footer navigation">
-                    <a href="/terms.html" rel="noopener">Terms of Service</a>
-                    <span class="footer-separator" aria-hidden="true">•</span>
-                    <a href="/privacy.html" rel="noopener">Privacy Policy</a>
-                </nav>
             </div>
         </div>
     </footer>
@@ -320,4 +303,3 @@
     <script src="script.js"></script>
 </body>
 </html>
-

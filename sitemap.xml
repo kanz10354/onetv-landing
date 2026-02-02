@@ -1,26 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
     
+    <!-- English -->
     <url>
         <loc>https://onetv.media/</loc>
-        <lastmod>2026-01-11</lastmod>
+        <lastmod>2026-02-02</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://onetv.media/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://onetv.media/es.html"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://onetv.media/ar.html"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://onetv.media/"/>
     </url>
     
+    <!-- Spanish -->
+    <url>
+        <loc>https://onetv.media/es.html</loc>
+        <lastmod>2026-02-02</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://onetv.media/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://onetv.media/es.html"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://onetv.media/ar.html"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://onetv.media/"/>
+    </url>
+    
+    <!-- Arabic -->
+    <url>
+        <loc>https://onetv.media/ar.html</loc>
+        <lastmod>2026-02-02</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://onetv.media/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://onetv.media/es.html"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://onetv.media/ar.html"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://onetv.media/"/>
+    </url>
+    
+    <!-- Terms -->
     <url>
         <loc>https://onetv.media/terms.html</loc>
-        <lastmod>2026-01-11</lastmod>
+        <lastmod>2026-02-02</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
     </url>
     
+    <!-- Privacy -->
     <url>
         <loc>https://onetv.media/privacy.html</loc>
-        <lastmod>2026-01-11</lastmod>
+        <lastmod>2026-02-02</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
     </url>

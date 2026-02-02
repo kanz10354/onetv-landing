@@ -80,30 +80,6 @@
       </div>
     </div>
 
-    <script>
-      // Debug: proves which HTML build is loaded, even if control.js is cached.
-      try {
-        fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            location: 'control.index.html:BOOT',
-            message: 'Control HTML loaded',
-            data: {
-              htmlBuildId: 'control-html-1768224600',
-              href: String(window.location.href),
-              title: String(document.title),
-              ua: String(navigator.userAgent || ''),
-              scripts: Array.from(document.querySelectorAll('script')).map((s) => s.src || '[inline]')
-            },
-            timestamp: Date.now(),
-            sessionId: 'debug-session',
-            runId: 'html-build',
-            hypothesisId: 'CACHE2'
-          })
-        }).catch(() => {});
-      } catch (_) {}
-    </script>
     <script src="/_/control/control.js?v=1768225900"></script>
   </body>
 </html>

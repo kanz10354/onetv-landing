@@ -10,7 +10,7 @@ function showMsg(text) {
 }
 
 async function requestReset(email) {
-  const res = await fetch('/admin/request-reset', {
+  const res = await fetch('/api/admin/request-reset', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

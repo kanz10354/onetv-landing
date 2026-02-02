@@ -2,6 +2,8 @@ function $(id) {
   return document.getElementById(id);
 }
 
+const API_BASE = '/api';
+
 function getToken() {
   return sessionStorage.getItem('onetv_admin_token') || '';
 }
@@ -37,8 +39,17 @@ function parseCountries(text) {
     .filter((s) => /^[A-Z]{2}$/.test(s));
 }
 
+function apiPath(path) {
+  const p = String(path || '');
+  if (p.startsWith('/api/')) return p;
+  if (p.startsWith('/admin/')) return `${API_BASE}${p}`;
+  if (p.startsWith('/config')) return `${API_BASE}/config${p.slice('/config'.length)}`;
+  if (p.startsWith('/event')) return `${API_BASE}/event${p.slice('/event'.length)}`;
+  return p;
+}
+
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(apiPath(path), {
     ...opts,
     headers: {
       'Content-Type': 'application/json',

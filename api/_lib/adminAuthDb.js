@@ -50,9 +50,6 @@ async function requireAdminSessionDb(event) {
 
   const cookies = parseCookieHeader(event?.headers?.cookie || event?.headers?.Cookie);
   const token = String(cookies[COOKIE_NAME] || '').trim();
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'adminAuthDb.js:52',message:'Session validation started',data:{hasCookie:!!token,tokenPrefix:token.slice(0,8)},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'C2'})}).catch(()=>{});
-  // #endregion
   if (!token) return { ok: false, response: unauthorizedResponse(event) };
 
   const tokenHash = sha256Base64Url(token);
@@ -65,9 +62,6 @@ async function requireAdminSessionDb(event) {
     [tokenHash]
   );
   const row = res.rows && res.rows[0];
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'adminAuthDb.js:65',message:'DB session lookup',data:{found:!!row,revoked:row?.revoked_at,disabled:row?.disabled,expired:row?.expires_at&&new Date(row.expires_at).getTime()<=Date.now()},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'C2'})}).catch(()=>{});
-  // #endregion
   if (!row) return { ok: false, response: unauthorizedResponse(event) };
   if (row.disabled) return { ok: false, response: unauthorizedResponse(event) };
   if (row.revoked_at) return { ok: false, response: unauthorizedResponse(event) };

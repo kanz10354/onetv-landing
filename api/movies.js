@@ -1,5 +1,5 @@
 // Serverless function for Netlify to fetch movie metadata
-const CINEMETA_URL = 'https://v3-cinemeta.strem.io';
+const CINEMETA_URL = 'https://v3-cinemeta.onetv.media';
 
 // Get featured movies from Cinemeta
 async function getFeaturedMovies() {

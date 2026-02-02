@@ -10,7 +10,7 @@ function showMsg(text) {
 }
 
 async function login(email, password) {
-  const res = await fetch('/admin/login', {
+  const res = await fetch('/api/admin/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -37,21 +37,12 @@ function wire() {
     btn.disabled = true;
     const prev = btn.textContent;
     btn.textContent = 'Signing in…';
-    // #region agent log
-    fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login.js:34',message:'Login form submitted',data:{email:email.value},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'A3'})}).catch(()=>{});
-    // #endregion
     try {
       await login(email.value, input.value);
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login.js:41',message:'Login successful, redirecting',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'A3'})}).catch(()=>{});
-      // #endregion
       // Cookie is HttpOnly; we just navigate.
       window.location.href = '/_/control/';
     } catch (err) {
       const m = String(err?.message || err);
-      // #region agent log
-      fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login.js:46',message:'Login failed',data:{error:m},timestamp:Date.now(),sessionId:'debug-session',runId:'auth-test',hypothesisId:'A2'})}).catch(()=>{});
-      // #endregion
       showMsg(m === 'unauthorized' ? 'Incorrect password. Please try again.' : `Couldn't sign in. Please try again.`);
     } finally {
       btn.disabled = false;

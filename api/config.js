@@ -68,9 +68,6 @@ exports.handler = async (event, context) => {
 
   const { ad: adminAd, updates: adminUpdates } = await loadAdminStateEffective();
 
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'config.js:71',message:'Config endpoint called',data:{country:country,hasAd:!!adminAd,adActive:adminAd?.active,adId:adminAd?.id,adTargeting:adminAd?.targeting_mode},timestamp:Date.now(),sessionId:'debug-session',runId:'ads-test',hypothesisId:'AD2'})}).catch(()=>{});
-  // #endregion
   const selectedAd = (adminAd && adminAd.active && matchesTargeting(adminAd, country))
     ? {
         id: adminAd.id,
@@ -81,9 +78,6 @@ exports.handler = async (event, context) => {
         label: adminAd.label || 'Promotion'
       }
     : null;
-  // #region agent log
-  fetch('http://127.0.0.1:3000/ingest/63a72f2f-7fe4-4fbf-98a0-de90a208a7ce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'config.js:80',message:'Ad selection result',data:{adSelected:!!selectedAd,selectedAdId:selectedAd?.id},timestamp:Date.now(),sessionId:'debug-session',runId:'ads-test',hypothesisId:'AD3'})}).catch(()=>{});
-  // #endregion
 
   const selectedUpdates = appVerNorm ? pickUpdateRules(adminUpdates, country, appVerForRules) : [];
   const updatesOut = selectedUpdates.map(u => ({

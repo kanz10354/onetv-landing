@@ -2,84 +2,25 @@
   publish = "."
   # Build the admin/control UI bundle on every deploy so /_/control/control.js stays in sync with control-src/.
   command = "npm install && npm run build:control"
-  functions = "api"
+
+[[redirects]]
+  from = "/api/admin/*"
+  to = "https://jdihnyupmowdivkfrtwv.supabase.co/functions/v1/admin-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://jdihnyupmowdivkfrtwv.supabase.co/functions/v1/:splat"
+  status = 200
 
 [[redirects]]
   from = "/config"
-  to = "/.netlify/functions/config"
+  to = "/api/config"
   status = 200
-
-[functions]
-  node_bundler = "esbuild"
 
 [[redirects]]
   from = "/event"
-  to = "/.netlify/functions/event"
-  status = 200
-
-[[redirects]]
-  from = "/admin/state"
-  to = "/.netlify/functions/admin-state"
-  status = 200
-
-[[redirects]]
-  from = "/admin/ad"
-  to = "/.netlify/functions/admin-ad"
-  status = 200
-
-[[redirects]]
-  from = "/admin/updates"
-  to = "/.netlify/functions/admin-updates"
-  status = 200
-
-[[redirects]]
-  from = "/admin/insights"
-  to = "/.netlify/functions/admin-insights"
-  status = 200
-
-[[redirects]]
-  from = "/admin/active-now"
-  to = "/.netlify/functions/admin-active-now"
-  status = 200
-
-[[redirects]]
-  from = "/admin/installs"
-  to = "/.netlify/functions/admin-installs"
-  status = 200
-
-[[redirects]]
-  from = "/admin/reset-analytics"
-  to = "/.netlify/functions/admin-reset-analytics"
-  status = 200
-
-[[redirects]]
-  from = "/admin/init-sessions"
-  to = "/.netlify/functions/admin-init-sessions"
-  status = 200
-
-[[redirects]]
-  from = "/admin/logout"
-  to = "/.netlify/functions/admin-logout"
-  status = 200
-
-[[redirects]]
-  from = "/admin/bootstrap"
-  to = "/.netlify/functions/admin-bootstrap"
-  status = 200
-
-[[redirects]]
-  from = "/admin/request-reset"
-  to = "/.netlify/functions/admin-request-reset"
-  status = 200
-
-[[redirects]]
-  from = "/admin/reset"
-  to = "/.netlify/functions/admin-reset"
-  status = 200
-
-[[redirects]]
-  from = "/admin/login"
-  to = "/.netlify/functions/admin-login"
+  to = "/api/event"
   status = 200
 
 [[redirects]]
